@@ -391,7 +391,7 @@ async function loadStudentDepartment() {
             USERS_TABLE_ID,
             [
                 Query.equal("userId", currentUser.$id),
-                Query.limit(1)
+                Query.limit(200)
             ]
         );
 
@@ -439,7 +439,7 @@ async function loadSubjects() {
                 DATABASE_ID,
                 SUBJECTS_TABLE_ID,
                 [
-                    Query.limit(100)
+                    Query.limit(200)
                 ]
             );
 
@@ -601,7 +601,7 @@ async function loadPublishedNotes() {
                         
                     ),
 
-                    Query.limit(100)
+                    Query.limit(700)
                 ]
             );
 
@@ -794,7 +794,7 @@ async function loadStudentNoteProgress() {
             STUDY_NOTE_PROGRESS_TABLE_ID,
             [
                 Query.equal("studentId", currentStudentProfileId),
-                Query.limit(100)
+                Query.limit(200)
             ]
         );
 
