@@ -1,2451 +1,930 @@
 "use strict";
 
 /* =========================================================
-   APLUS TUTORS
-   ADMIN CBT RESULTS
+   APLUS TUTORS - ADMIN RESULTS
+   CBT and quiz attempts, per-subject CBT scores,
+   delete / clear CBT attempts, PDF download.
 
-   PHASE 1:
-   - Initialize page
-   - Wait for authentication
-   - Load CBT attempts
-   - Load student profiles
-   - Match attempts to students
-   - Display results table
-   - Handle loading and error states
-
-   EXISTING TABLES:
-   - cbt_attempts
-   - users
-
-   IMPORTANT:
-   This script does not modify existing CBT records.
+   Needs from appwrite.js: DATABASE_ID, tablesDB, Query,
+   USERS_TABLE_ID, CBT_ATTEMPTS_TABLE_ID, CBT_ANSWERS_TABLE_ID,
+   QUIZ_ATTEMPTS_TABLE_ID, SUBJECTS_TABLE_ID, TOPICS_TABLE_ID
 ========================================================= */
-
-
-/* =========================================================
-   CONFIGURATION
-========================================================= */
-
-/* =========================================================
-   APPWRITE TABLE CONFIGURATION
-========================================================= */
-
-const RESULTS_ATTEMPTS_TABLE_ID =
-    CBT_ATTEMPTS_TABLE_ID;
-
-const RESULTS_USERS_TABLE_ID =
-    USERS_TABLE_ID;
-
-const RESULTS_CBT_SETTINGS_TABLE_ID =
-    "cbt_settings";
 
 const RESULTS_PAGE_SIZE = 25;
-
-
-/* =========================================================
-   STATISTICS CONFIGURATION
-========================================================= */
-
-// A score of 50% or higher is considered a pass.
 const RESULTS_PASS_MARK = 50;
-
-
-/* =========================================================
-   PAGE STATE
-========================================================= */
+const RESULTS_SETTINGS_TABLE_ID = "cbt_settings";
 
 let resultsInitialized = false;
-
 let resultsLoading = false;
-
+let resultsBusy = false;           // deleting or building a PDF
 let resultsAuthUser = null;
-
 let resultsAdminProfile = null;
-
-let resultsAttempts = [];
-
-let resultsStudents = [];
-
-let resultsEnrichedAttempts = [];
-
+let resultsAll = [];               // CBT + quiz attempts, newest first
+let resultsFiltered = [];
 let resultsCurrentPage = 1;
+let resultsType = "all";           // all | cbt | quiz
+let resultsSubjectNames = new Map();
+let resultsBreakdowns = new Map(); // attemptId -> [{name, correct, total, unanswered}]
+let resultsPending = new Map();    // attemptId -> Promise
+let resultsFailed = new Set();
+let resultsOpenKey = null;
 
-let resultsFilteredAttempts = [];
-
-
-/* =========================================================
-   PHASE 2 — EXAM SETTINGS STATE
-========================================================= */
-
-// Stores examination settings loaded from Appwrite.
-let resultsExamSettings = [];
-
-// Maps examination IDs to readable examination names.
-let resultsExamNames = new Map();
+const resultsEl = id => document.getElementById(id);
 
 
-/* =========================================================
-   PAGE ELEMENTS
-========================================================= */
+/* ---------- startup ---------- */
 
-const resultsElements = {
-
-    loader:
-        document.getElementById("pageLoader"),
-
-    refreshButton:
-        document.getElementById("refreshResultsBtn"),
-
-    search:
-        document.getElementById("resultsSearch"),
-
-    departmentFilter:
-        document.getElementById("departmentFilter"),
-
-    statusFilter:
-        document.getElementById("statusFilter"),
-
-    dateFilter:
-        document.getElementById("resultsDateFilter"),
-
-    message:
-        document.getElementById("resultsMessage"),
-
-    tableBody:
-        document.getElementById("resultsTableBody"),
-
-    paginationInfo:
-        document.getElementById("resultsPaginationInfo"),
-
-    pageNumber:
-        document.getElementById("resultsPageNumber"),
-
-    previousButton:
-        document.getElementById("previousResultsPage"),
-
-    nextButton:
-        document.getElementById("nextResultsPage"),
-
-    totalAttempts:
-        document.getElementById("totalAttempts"),
-
-    uniqueStudents:
-        document.getElementById("uniqueStudents"),
-
-    averageScore:
-        document.getElementById("averageScore"),
-
-    highestScore:
-        document.getElementById("highestScore"),
-
-    passRate:
-        document.getElementById("passRate"),
-
-    inProgressAttempts:
-        document.getElementById("inProgressAttempts")
-
-};
-
-
-/* =========================================================
-   WAIT FOR AUTHENTICATION
-========================================================= */
-
-document.addEventListener(
-    "aplusAuthReady",
-    async function (event) {
-
-        if (resultsInitialized) {
-            return;
-        }
-
-        resultsAuthUser =
-            event.detail.authUser;
-
-        resultsAdminProfile =
-            event.detail.user;
-
-        await initializeAdminResults();
-
-    }
-);
-
-
-/* =========================================================
-   INITIALIZE RESULTS PAGE
-========================================================= */
-
-async function initializeAdminResults() {
-
-    if (resultsInitialized) {
-        return;
-    }
-
+document.addEventListener("aplusAuthReady", async event => {
+    if (resultsInitialized) return;
     resultsInitialized = true;
 
+    resultsAuthUser = event.detail.authUser;
+    resultsAdminProfile = event.detail.user;
+
     bindResultsEvents();
-
     await loadAdminResults();
+});
 
-}
-
-
-/* =========================================================
-   BIND PAGE EVENTS
-========================================================= */
 
 function bindResultsEvents() {
+    const on = (id, type, handler) => resultsEl(id)?.addEventListener(type, handler);
+    const refilter = () => { resultsCurrentPage = 1; applyResultsFilters(); };
 
-    /* Refresh button */
+    on("refreshResultsBtn", "click", () => { if (!resultsBusy) loadAdminResults(); });
+    on("resultsSearch", "input", refilter);
+    on("departmentFilter", "change", refilter);
+    on("statusFilter", "change", refilter);
+    on("resultsDateFilter", "change", refilter);
 
-    resultsElements.refreshButton
-        ?.addEventListener(
-            "click",
-            async function () {
+    on("previousResultsPage", "click", () => {
+        if (resultsCurrentPage > 1) { resultsCurrentPage--; renderResultsTable(); }
+    });
+    on("nextResultsPage", "click", () => {
+        if (resultsCurrentPage < resultsTotalPages()) { resultsCurrentPage++; renderResultsTable(); }
+    });
 
-                await loadAdminResults();
+    document.querySelectorAll("[data-results-type]").forEach(tab => {
+        tab.addEventListener("click", () => {
+            resultsType = tab.dataset.resultsType;
+            document.querySelectorAll("[data-results-type]").forEach(other => {
+                other.classList.toggle("is-active", other === tab);
+                other.setAttribute("aria-pressed", String(other === tab));
+            });
+            updateResultsStatistics();
+            refilter();
+        });
+    });
 
-            }
-        );
+    on("resultsTableBody", "click", event => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const attempt = resultsAll.find(item => item.key === button.dataset.key);
+        if (!attempt) return;
+        if (button.dataset.action === "view") openResultsDetail(attempt);
+        if (button.dataset.action === "delete") deleteOneCbtAttempt(attempt);
+    });
 
+    on("downloadResultsPdfBtn", "click", downloadResultsPdf);
+    on("clearCbtAttemptsBtn", "click", clearAllCbtAttempts);
 
-    /* Search */
-
-    resultsElements.search
-        ?.addEventListener(
-            "input",
-            function () {
-
-                resultsCurrentPage = 1;
-
-                applyResultsFilters();
-
-            }
-        );
-
-
-    /* Department filter */
-
-    resultsElements.departmentFilter
-        ?.addEventListener(
-            "change",
-            function () {
-
-                resultsCurrentPage = 1;
-
-                applyResultsFilters();
-
-            }
-        );
-
-
-    /* Status filter */
-
-    resultsElements.statusFilter
-        ?.addEventListener(
-            "change",
-            function () {
-
-                resultsCurrentPage = 1;
-
-                applyResultsFilters();
-
-            }
-        );
-
-
-    /* Examination date filter */
-
-    resultsElements.dateFilter
-        ?.addEventListener(
-            "change",
-            function () {
-
-                resultsCurrentPage = 1;
-
-                applyResultsFilters();
-
-            }
-        );
-
-
-    /* Previous page */
-
-    resultsElements.previousButton
-        ?.addEventListener(
-            "click",
-            function () {
-
-                if (resultsCurrentPage > 1) {
-
-                    resultsCurrentPage--;
-
-                    renderResultsTable();
-
-                }
-
-            }
-        );
-
-
-    /* Next page */
-
-    resultsElements.nextButton
-        ?.addEventListener(
-            "click",
-            function () {
-
-                const totalPages =
-                    Math.ceil(
-                        resultsFilteredAttempts.length /
-                        RESULTS_PAGE_SIZE
-                    );
-
-                if (
-                    resultsCurrentPage <
-                    totalPages
-                ) {
-
-                    resultsCurrentPage++;
-
-                    renderResultsTable();
-
-                }
-
-            }
-        );
-        
-        
-        
-/* =====================================================
-   VIEW CBT RESULT BUTTON
-===================================================== */
-
-if (resultsElements.tableBody) {
-
-    resultsElements.tableBody.addEventListener(
-        "click",
-        function (event) {
-
-            const button = event.target.closest(
-                ".results-view-btn"
-            );
-
-            if (!button) {
-                return;
-            }
-
-            const attemptId =
-                button.dataset.attemptId;
-
-            if (!attemptId) {
-
-                showResultsMessage(
-                    "Unable to identify this examination attempt.",
-                    "error"
-                );
-
-                return;
-            }
-
-            openResultsDetailModal(attemptId);
-
-        }
-    );
-
-}
-
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeResultsDetail();
+    });
 }
 
 
-/* =========================================================
-   LOAD ADMIN RESULTS
-========================================================= */
+/* ---------- loading ---------- */
 
 async function loadAdminResults() {
-
-    if (resultsLoading) {
-        return;
-    }
-
+    if (resultsLoading) return;
     resultsLoading = true;
-
     setResultsLoading(true);
-
-    showResultsMessage(
-        "Loading CBT examination records...",
-        "loading"
-    );
+    showResultsMessage("Loading examination records...", "loading");
 
     try {
-
-        console.log(
-            "Loading Aplus Tutors CBT results..."
-        );
-
-
-        /* ================================================
-           STEP 1: VERIFY ADMIN AUTHENTICATION
-        ================================================ */
-
-        if (
-            !resultsAuthUser ||
-            !resultsAuthUser.$id
-        ) {
-
-            throw new Error(
-                "Administrator authentication is not ready."
-            );
-
+        if (!resultsAuthUser?.$id) {
+            throw new Error("Administrator authentication is not ready.");
+        }
+        if (String(resultsAdminProfile?.role || "").toLowerCase() !== "admin") {
+            throw new Error("Administrator access could not be verified.");
         }
 
-
-        if (
-            !resultsAdminProfile ||
-            String(
-                resultsAdminProfile.role || ""
-            ).toLowerCase() !== "admin"
-        ) {
-
-            throw new Error(
-                "Administrator access could not be verified."
-            );
-
-        }
-
-
-        /* ================================================
-           STEP 2: LOAD CBT ATTEMPTS
-        ================================================ */
-
-        resultsAttempts =
-            await fetchAllResultsRows(
-                RESULTS_ATTEMPTS_TABLE_ID
-            );
-
-
-        console.log(
-            "CBT attempts loaded:",
-            resultsAttempts.length
-        );
-        
-        
-        /* ================================================
-   PHASE 2: LOAD EXAMINATION SETTINGS
-================================================ */
-
-await loadResultsExamSettings();
-        /* ================================================
-           STEP 3: LOAD STUDENT PROFILES
-        ================================================ */
-
-        resultsStudents =
-            await fetchAllResultsRows(
-                RESULTS_USERS_TABLE_ID
-            );
-
-
-        /* ================================================
-           STEP 4: KEEP STUDENT PROFILES ONLY
-        ================================================ */
-
-        resultsStudents =
-            resultsStudents.filter(
-                function (student) {
-
-                    return (
-                        String(
-                            student.role || ""
-                        ).toLowerCase() === "student"
-                    );
-
-                }
-            );
-
-
-        console.log(
-            "Student profiles loaded:",
-            resultsStudents.length
-        );
-
-
-        /* ================================================
-           STEP 5: MATCH ATTEMPTS TO STUDENTS
-        ================================================ */
-
-        resultsEnrichedAttempts =
-            resultsAttempts.map(
-                function (attempt) {
-
-                    const student =
-                        findResultsStudent(
-                            attempt.studentId
-                        );
-
-                    return {
-
-                        ...attempt,
-
-                        studentName:
-                            student?.fullName ||
-                            "Unknown Student",
-
-                        studentEmail:
-                            student?.email ||
-                            "",
-
-                        studentDepartment:
-                            student?.department ||
-                            "",
-
-                        studentProfileId:
-                            student?.$id ||
-                            ""
-
-                    };
-
-                }
-            );
-
-
-        /* ================================================
-           STEP 6: SORT NEWEST FIRST
-        ================================================ */
-
-        resultsEnrichedAttempts.sort(
-            function (a, b) {
-
-                const dateA =
-                    new Date(
-                        a.completedAt ||
-                        a.startedAt ||
-                        a.$createdAt ||
-                        0
-                    ).getTime() || 0;
-
-                const dateB =
-                    new Date(
-                        b.completedAt ||
-                        b.startedAt ||
-                        b.$createdAt ||
-                        0
-                    ).getTime() || 0;
-
-                return dateB - dateA;
-
+        const warnings = [];
+        const optional = async (label, getTableId) => {
+            try {
+                return await fetchAllResultsRows(getTableId());
+            } catch (error) {
+                console.warn(`Unable to load ${label}:`, error);
+                warnings.push(label);
+                return [];
             }
-        );
-
-
-/* ================================================
-   PHASE 2: UPDATE DASHBOARD STATISTICS
-================================================ */
-
-updateResultsStatistics();
-
-
-/* ================================================
-   STEP 7: INITIALIZE FILTERED RESULTS
-================================================ */
-
-resultsCurrentPage = 1;
-
-applyResultsFilters();
-
-        /* ================================================
-           STEP 8: SUCCESS MESSAGE
-        ================================================ */
-
-        showResultsMessage(
-            resultsAttempts.length
-                ? "CBT results loaded successfully."
-                : "No CBT attempts have been recorded yet.",
-            resultsAttempts.length
-                ? "success"
-                : "empty"
-        );
-
-
-        console.log(
-            "Admin results initialized successfully."
-        );
-
-
-    } catch (error) {
-
-        console.error(
-            "Unable to load admin CBT results:",
-            error
-        );
-
-        resultsAttempts = [];
-
-        resultsStudents = [];
-
-        resultsEnrichedAttempts = [];
-
-        resultsFilteredAttempts = [];
-
-        renderResultsTable();
-
-        showResultsMessage(
-            "Unable to load CBT results. Please refresh the page or try again.",
-            "error"
-        );
-
-
-    } finally {
-
-        resultsLoading = false;
-
-        setResultsLoading(false);
-
-    }
-
-}
-
-
-/* =========================================================
-   FETCH ALL ROWS WITH PAGINATION
-========================================================= */
-
-/*
-   Loads every row in batches.
-
-   Appwrite pagination prevents the page from relying
-   on a single limited query.
-
-   The function uses the existing global variables:
-
-   DATABASE_ID
-   tablesDB
-   Query
-*/
-
-async function fetchAllResultsRows(tableId) {
-
-    const allRows = [];
-
-    let cursor = null;
-
-    const batchSize = 100;
-
-
-    while (true) {
-
-        const queries = [
-
-            Query.limit(batchSize)
-
-        ];
-
-
-        if (cursor) {
-
-            queries.push(
-                Query.cursorAfter(cursor)
-            );
-
-        }
-
-
-        const response =
-            await tablesDB.listRows(
-                DATABASE_ID,
-                tableId,
-                queries
-            );
-
-
-        const rows =
-            response.rows || [];
-
-
-        allRows.push(
-            ...rows
-        );
-
-
-        if (
-            rows.length < batchSize
-        ) {
-
-            break;
-
-        }
-
-
-        const lastRow =
-            rows[rows.length - 1];
-
-
-        if (
-            !lastRow ||
-            !lastRow.$id
-        ) {
-
-            break;
-
-        }
-
-
-        cursor =
-            lastRow.$id;
-
-    }
-
-
-    return allRows;
-
-}
-
-
-/* =========================================================
-   FIND STUDENT PROFILE
-========================================================= */
-
-/*
-   Supports either of these database arrangements:
-
-   1. users.$id equals cbt_attempts.studentId
-
-   2. users.userId equals cbt_attempts.studentId
-
-   The first is the normal arrangement when studentId
-   stores the Appwrite users table row ID.
-*/
-
-function findResultsStudent(studentId) {
-
-    if (!studentId) {
-        return null;
-    }
-
-
-    return resultsStudents.find(
-        function (student) {
-
-            return (
-                student.$id === studentId ||
-                student.userId === studentId
-            );
-
-        }
-    ) || null;
-
-}
-
-
-
-
-
-
-/* =========================================================
-   PHASE 2 — UPDATE DASHBOARD STATISTICS
-========================================================= */
-
-function updateResultsStatistics() {
-
-    /* ================================================
-       VERIFY DATA
-    ================================================ */
-
-    const attempts = Array.isArray(resultsAttempts)
-        ? resultsAttempts
-        : [];
-
-
-    /* ================================================
-       TOTAL ATTEMPTS
-    ================================================ */
-
-    if (resultsElements.totalAttempts) {
-
-        resultsElements.totalAttempts.textContent =
-            attempts.length.toLocaleString();
-
-    }
-
-
-    /* ================================================
-       UNIQUE STUDENTS
-    ================================================ */
-
-    const uniqueStudentIds = new Set();
-
-    attempts.forEach(function (attempt) {
-
-        const studentId =
-            String(attempt.studentId || "").trim();
-
-        if (studentId) {
-
-            uniqueStudentIds.add(studentId);
-
-        }
-
-    });
-
-
-    if (resultsElements.uniqueStudents) {
-
-        resultsElements.uniqueStudents.textContent =
-            uniqueStudentIds.size.toLocaleString();
-
-    }
-
-
-    /* ================================================
-       SELECT COMPLETED ATTEMPTS
-    ================================================ */
-
-    const completedAttempts =
-        attempts.filter(function (attempt) {
-
-            return (
-                String(attempt.status || "")
-                    .toLowerCase()
-                    .trim() === "completed"
-            );
-
+        };
+
+        const [cbt, users, quiz, settings, subjects, topics] = await Promise.all([
+            fetchAllResultsRows(CBT_ATTEMPTS_TABLE_ID),
+            fetchAllResultsRows(USERS_TABLE_ID),
+            optional("quiz attempts", () => QUIZ_ATTEMPTS_TABLE_ID),
+            optional("exam names", () => RESULTS_SETTINGS_TABLE_ID),
+            optional("subject names", () => SUBJECTS_TABLE_ID),
+            optional("topic names", () => TOPICS_TABLE_ID)
+        ]);
+
+        const students = new Map();
+        users.filter(user => String(user.role || "").toLowerCase() === "student")
+            .forEach(user => {
+                students.set(user.$id, user);
+                if (user.userId) students.set(user.userId, user);
+            });
+
+        const nameOf = row => [row.examName, row.examTypeName, row.examType,
+            row.subjectName, row.topicName, row.name, row.title]
+            .find(value => typeof value === "string" && value.trim())?.trim();
+
+        const examNames = new Map();
+        settings.forEach(row => {
+            [row.$id, row.examTypeId, row.examId].filter(Boolean)
+                .forEach(id => examNames.set(String(id), nameOf(row)));
         });
+        resultsSubjectNames = new Map(subjects.map(row =>
+            [row.$id, row.subjectName || row.name || row.title || row.$id]));
+        const topicNames = new Map(topics.map(row =>
+            [row.$id, row.topicName || row.name || row.title || row.$id]));
 
-
-    /* ================================================
-       EXTRACT VALID PERCENTAGE SCORES
-    ================================================ */
-
-    const scoredAttempts =
-        completedAttempts.map(function (attempt) {
-
-            const percentage =
-                Number(attempt.percentage);
+        const enrich = (row, type) => {
+            const student = students.get(row.studentId);
+            const exam = type === "cbt"
+                ? examNames.get(String(row.examTypeId)) || row.examTypeId || "CBT Examination"
+                : resultsSubjectNames.get(row.subjectId) || "Quiz";
 
             return {
-                attempt: attempt,
-                percentage: percentage
+                ...row,
+                key: `${type}:${row.$id}`,
+                type,
+                exam: String(exam),
+                topic: type === "quiz" ? topicNames.get(row.topicId) || "" : "",
+                studentName: student?.fullName || "Unknown Student",
+                studentEmail: student?.email || "",
+                studentDepartment: student?.department || "",
+                time: new Date(row.completedAt || row.startedAt || row.$createdAt || 0).getTime() || 0
             };
+        };
 
-        }).filter(function (item) {
+        resultsAll = [
+            ...cbt.map(row => enrich(row, "cbt")),
+            ...quiz.map(row => enrich(row, "quiz"))
+        ].sort((a, b) => b.time - a.time);
 
-            return (
-                item.attempt.percentage !== null &&
-                item.attempt.percentage !== undefined &&
-                item.attempt.percentage !== "" &&
-                Number.isFinite(item.percentage) &&
-                item.percentage >= 0 &&
-                item.percentage <= 100
+        resultsBreakdowns = new Map();
+        resultsPending = new Map();
+        resultsFailed = new Set();
+        resultsCurrentPage = 1;
+
+        updateResultsStatistics();
+        applyResultsFilters();
+
+        if (warnings.length) {
+            showResultsMessage(`Loaded, but these could not be read: ${warnings.join(", ")}.`, "error");
+        } else {
+            showResultsMessage(
+                resultsAll.length ? "" : "No attempts have been recorded yet.",
+                "empty"
             );
-
-        });
-
-
-    /* ================================================
-       AVERAGE SCORE
-    ================================================ */
-
-    let averageScore = null;
-
-    if (scoredAttempts.length > 0) {
-
-        const totalScore =
-            scoredAttempts.reduce(
-                function (sum, item) {
-
-                    return sum + item.percentage;
-
-                },
-                0
-            );
-
-        averageScore =
-            totalScore / scoredAttempts.length;
-
-    }
-
-
-    if (resultsElements.averageScore) {
-
-        resultsElements.averageScore.textContent =
-            averageScore === null
-                ? "—"
-                : averageScore.toFixed(1) + "%";
-
-    }
-
-
-    /* ================================================
-       HIGHEST SCORE
-    ================================================ */
-
-    let highestScore = null;
-
-    if (scoredAttempts.length > 0) {
-
-        highestScore =
-            Math.max.apply(
-                null,
-                scoredAttempts.map(function (item) {
-
-                    return item.percentage;
-
-                })
-            );
-
-    }
-
-
-    if (resultsElements.highestScore) {
-
-        resultsElements.highestScore.textContent =
-            highestScore === null
-                ? "—"
-                : highestScore.toFixed(1) + "%";
-
-    }
-
-
-    /* ================================================
-       PASS RATE
-    ================================================ */
-
-    let passRate = null;
-
-    if (scoredAttempts.length > 0) {
-
-        const passedAttempts =
-            scoredAttempts.filter(
-                function (item) {
-
-                    return (
-                        item.percentage >=
-                        RESULTS_PASS_MARK
-                    );
-
-                }
-            );
-
-
-        passRate =
-            (
-                passedAttempts.length /
-                scoredAttempts.length
-            ) * 100;
-
-    }
-
-
-    if (resultsElements.passRate) {
-
-        resultsElements.passRate.textContent =
-            passRate === null
-                ? "—"
-                : passRate.toFixed(1) + "%";
-
-    }
-
-
-    /* ================================================
-       IN-PROGRESS ATTEMPTS
-    ================================================ */
-
-    const inProgressCount =
-        attempts.filter(function (attempt) {
-
-            return (
-                String(attempt.status || "")
-                    .toLowerCase()
-                    .trim() === "in_progress"
-            );
-
-        }).length;
-
-
-    if (resultsElements.inProgressAttempts) {
-
-        resultsElements.inProgressAttempts.textContent =
-            inProgressCount.toLocaleString();
-
-    }
-
-
-    /* ================================================
-       DEBUG INFORMATION
-    ================================================ */
-
-    console.log(
-        "Results statistics updated:",
-        {
-            totalAttempts: attempts.length,
-
-            uniqueStudents: uniqueStudentIds.size,
-
-            completedAttempts:
-                completedAttempts.length,
-
-            attemptsWithValidScores:
-                scoredAttempts.length,
-
-            averageScore: averageScore,
-
-            highestScore: highestScore,
-
-            passRate: passRate,
-
-            inProgressAttempts: inProgressCount
         }
-    );
-
-}
-
-
-
-/* =========================================================
-   PHASE 2 — LOAD EXAMINATION SETTINGS
-========================================================= */
-
-async function loadResultsExamSettings() {
-
-    resultsExamSettings = [];
-
-    resultsExamNames = new Map();
-
-    try {
-
-        resultsExamSettings =
-            await fetchAllResultsRows(
-                RESULTS_CBT_SETTINGS_TABLE_ID
-            );
-
-
-        resultsExamSettings.forEach(
-            function (setting) {
-
-                const possibleNames = [
-
-                    setting.examName,
-
-                    setting.examTypeName,
-
-                    setting.examType,
-
-                    setting.name,
-
-                    setting.title,
-
-                    setting.label
-
-                ];
-
-
-                const examName =
-                    possibleNames.find(
-                        function (value) {
-
-                            return (
-                                typeof value === "string" &&
-                                value.trim() !== ""
-                            );
-
-                        }
-                    );
-
-
-                if (!examName) {
-                    return;
-                }
-
-
-                const possibleIds = [
-
-                    setting.$id,
-
-                    setting.examTypeId,
-
-                    setting.examId,
-
-                    setting.id
-
-                ];
-
-
-                possibleIds.forEach(
-                    function (id) {
-
-                        if (
-                            id !== undefined &&
-                            id !== null &&
-                            String(id).trim() !== ""
-                        ) {
-
-                            resultsExamNames.set(
-                                String(id),
-                                examName.trim()
-                            );
-
-                        }
-
-                    }
-                );
-
-            }
-        );
-
-
-        console.log(
-            "Examination settings loaded:",
-            resultsExamSettings.length
-        );
-
-
-        console.log(
-            "Readable examination names mapped:",
-            resultsExamNames.size
-        );
-
-
     } catch (error) {
-
-        /*
-         * Examination names are an enhancement.
-         * A settings-table error must not prevent
-         * the results page from loading.
-         */
-
-        console.warn(
-            "Unable to load examination names:",
-            error
-        );
-
-        resultsExamSettings = [];
-
-        resultsExamNames = new Map();
-
+        console.error("Unable to load results:", error);
+        resultsAll = [];
+        updateResultsStatistics();
+        applyResultsFilters();
+        showResultsMessage("Unable to load results. Please refresh the page or try again.", "error");
+    } finally {
+        resultsLoading = false;
+        setResultsLoading(false);
     }
-
 }
 
 
-/* =========================================================
-   PHASE 2 — GET READABLE EXAMINATION NAME
-========================================================= */
+async function fetchAllResultsRows(tableId, extraQueries = []) {
+    const rows = [];
+    let cursor = null;
 
-function getResultsExamName(examTypeId) {
+    while (true) {
+        const queries = [...extraQueries, Query.limit(100)];
+        if (cursor) queries.push(Query.cursorAfter(cursor));
 
-    if (
-        examTypeId === undefined ||
-        examTypeId === null ||
-        String(examTypeId).trim() === ""
-    ) {
+        const response = await withResultsRetry(() =>
+            tablesDB.listRows(DATABASE_ID, tableId, queries));
+        const batch = response.rows || [];
+        rows.push(...batch);
 
-        return "—";
-
+        if (batch.length < 100) return rows;
+        cursor = batch[batch.length - 1].$id;
     }
-
-
-    const id =
-        String(examTypeId);
-
-
-    return (
-        resultsExamNames.get(id) ||
-        id
-    );
-
 }
 
 
+/* Waits and retries when Appwrite's rate limit is reached. */
+async function withResultsRetry(task) {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await task();
+        } catch (error) {
+            if (error?.code !== 429 || attempt >= 5) throw error;
+            await new Promise(resolve => setTimeout(resolve, attempt * 2000));
+        }
+    }
+}
 
 
-/* =========================================================
-   APPLY SEARCH AND FILTERS
-========================================================= */
+/* ---------- per-subject CBT scores ---------- */
+
+/* Loads saved answers only for the attempts that need them. */
+async function loadResultsBreakdowns(attempts) {
+    const cache = resultsBreakdowns;
+    const pending = resultsPending;
+    const wanted = attempts.filter(a => a.type === "cbt" && !cache.has(a.$id));
+    const fresh = wanted.filter(a => !pending.has(a.$id));
+
+    for (let start = 0; start < fresh.length; start += 10) {
+        const ids = fresh.slice(start, start + 10).map(a => a.$id);
+
+        const request = fetchAllResultsRows(CBT_ANSWERS_TABLE_ID, [Query.equal("attemptId", ids)])
+            .then(answers => {
+                ids.forEach(id => {
+                    cache.set(id, summariseResultsAnswers(answers.filter(a => a.attemptId === id)));
+                    resultsFailed.delete(id);
+                });
+            })
+            .catch(error => {
+                console.error("Unable to load subject scores:", error);
+                ids.forEach(id => resultsFailed.add(id));
+            })
+            .finally(() => {
+                ids.forEach(id => pending.delete(id));
+                if (cache === resultsBreakdowns) refreshResultsSubjectCells();
+            });
+
+        ids.forEach(id => pending.set(id, request));
+    }
+
+    await Promise.all(wanted.map(a => pending.get(a.$id)));
+}
+
+
+function summariseResultsAnswers(answers) {
+    const subjects = new Map();
+    const seen = new Set();
+
+    answers.forEach(answer => {
+        if (answer.questionId && seen.has(answer.questionId)) return;
+        seen.add(answer.questionId);
+
+        const id = answer.subjectId || "";
+        if (!subjects.has(id)) {
+            subjects.set(id, {
+                name: resultsSubjectNames.get(id) || "Unknown subject",
+                correct: 0, total: 0, unanswered: 0
+            });
+        }
+        const subject = subjects.get(id);
+        subject.total++;
+        if (answer.isCorrect) subject.correct++;
+        if (!String(answer.studentAnswer ?? "").trim()) subject.unanswered++;
+    });
+
+    return [...subjects.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+
+/* ---------- scores and filters ---------- */
+
+function resultsStatus(attempt) {
+    const status = String(attempt.status || "").toLowerCase().trim();
+    return status === "passed" || status === "failed" ? "completed" : status;
+}
+
+function resultsPercentage(attempt) {
+    const value = attempt.percentage;
+    if (value === null || value === undefined || value === "") return null;
+    return Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
+/* JAMB is shown over 400, matching the student CBT page. */
+function resultsScoreText(attempt) {
+    if (resultsStatus(attempt) !== "completed") return "-";
+    const total = Number(attempt.totalQuestions) || 0;
+    const correct = Number(attempt.correctAnswers) || 0;
+
+    if (attempt.type === "cbt" && /jamb|utme/i.test(attempt.exam) && total) {
+        return `${Math.round(correct * 400 / total)}/400`;
+    }
+    return `${correct}/${total}`;
+}
+
+function resultsPercentText(attempt) {
+    const value = resultsPercentage(attempt);
+    return value === null || resultsStatus(attempt) !== "completed" ? "" : `${value.toFixed(1)}%`;
+}
+
+function resultsStatusText(attempt) {
+    if (resultsStatus(attempt) === "in_progress") return "In Progress";
+    const percentage = resultsPercentage(attempt);
+    if (resultsStatus(attempt) !== "completed" || percentage === null) return "Unknown";
+    const passed = attempt.type === "quiz" && attempt.status
+        ? attempt.status === "passed"
+        : percentage >= RESULTS_PASS_MARK;
+    return passed ? "Passed" : "Failed";
+}
+
+function resultsLocalDate(time) {
+    if (!time) return "";
+    const d = new Date(time);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function resultsDateText(time) {
+    return time
+        ? new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+        : "-";
+}
+
 
 function applyResultsFilters() {
+    const search = (resultsEl("resultsSearch")?.value || "").trim().toLowerCase();
+    const department = (resultsEl("departmentFilter")?.value || "").toLowerCase();
+    const status = resultsEl("statusFilter")?.value || "";
+    const date = resultsEl("resultsDateFilter")?.value || "";
 
-    const searchTerm =
-        (
-            resultsElements.search?.value || ""
-        )
-        .trim()
-        .toLowerCase();
+    resultsFiltered = resultsAll.filter(a =>
+        (resultsType === "all" || a.type === resultsType) &&
+        (!search || `${a.studentName} ${a.studentEmail}`.toLowerCase().includes(search)) &&
+        (!department || a.studentDepartment.toLowerCase() === department) &&
+        (!status || resultsStatus(a) === status) &&
+        (!date || resultsLocalDate(a.time) === date));
 
-
-    const selectedDepartment =
-        resultsElements.departmentFilter?.value || "";
-
-
-    const selectedStatus =
-        (
-            resultsElements.statusFilter?.value || ""
-        )
-        .toLowerCase();
-
-
-    const selectedDate =
-        resultsElements.dateFilter?.value || "";
-
-
-    resultsFilteredAttempts =
-        resultsEnrichedAttempts.filter(
-            function (attempt) {
-
-
-                /* ========================================
-                   SEARCH BY STUDENT NAME OR EMAIL
-                ======================================== */
-
-                const matchesSearch =
-
-                    !searchTerm ||
-
-                    String(
-                        attempt.studentName || ""
-                    )
-                    .toLowerCase()
-                    .includes(searchTerm) ||
-
-                    String(
-                        attempt.studentEmail || ""
-                    )
-                    .toLowerCase()
-                    .includes(searchTerm);
-
-
-                /* ========================================
-                   FILTER BY DEPARTMENT
-                ======================================== */
-
-                const matchesDepartment =
-
-                    !selectedDepartment ||
-
-                    String(
-                        attempt.studentDepartment || ""
-                    )
-                    .toLowerCase() ===
-                    selectedDepartment.toLowerCase();
-
-
-                /* ========================================
-                   FILTER BY STATUS
-                ======================================== */
-
-                const matchesStatus =
-
-                    !selectedStatus ||
-
-                    String(
-                        attempt.status || ""
-                    )
-                    .toLowerCase() === selectedStatus;
-
-
-                /* ========================================
-                   FILTER BY EXAMINATION DATE
-                ======================================== */
-
-                const attemptDate =
-                    getResultsDate(
-                        attempt
-                    );
-
-
-                const matchesDate =
-
-                    !selectedDate ||
-
-                    attemptDate === selectedDate;
-
-
-                return (
-
-                    matchesSearch &&
-
-                    matchesDepartment &&
-
-                    matchesStatus &&
-
-                    matchesDate
-
-                );
-
-            }
-        );
-
-
-    /* ================================================
-       KEEP PAGE NUMBER VALID
-    ================================================ */
-
-    const totalPages =
-        Math.max(
-            1,
-            Math.ceil(
-                resultsFilteredAttempts.length /
-                RESULTS_PAGE_SIZE
-            )
-        );
-
-
-    if (
-        resultsCurrentPage > totalPages
-    ) {
-
-        resultsCurrentPage = totalPages;
-
-    }
-
-
-    /* ================================================
-       UPDATE TABLE
-    ================================================ */
-
+    resultsCurrentPage = Math.min(resultsCurrentPage, resultsTotalPages());
     renderResultsTable();
+}
 
+function resultsTotalPages() {
+    return Math.max(1, Math.ceil(resultsFiltered.length / RESULTS_PAGE_SIZE));
 }
 
 
-/* =========================================================
-   GET ATTEMPT DATE
-========================================================= */
+function updateResultsStatistics() {
+    const attempts = resultsAll.filter(a => resultsType === "all" || a.type === resultsType);
+    const scores = attempts
+        .filter(a => resultsStatus(a) === "completed")
+        .map(resultsPercentage)
+        .filter(value => value !== null && value >= 0 && value <= 100);
+    const percent = value => `${value.toFixed(1)}%`;
+    const set = (id, value) => { if (resultsEl(id)) resultsEl(id).textContent = value; };
 
-function getResultsDate(attempt) {
-
-    const rawDate =
-
-        attempt.completedAt ||
-
-        attempt.startedAt ||
-
-        attempt.$createdAt;
-
-
-    if (!rawDate) {
-        return "";
-    }
-
-
-    const date =
-        new Date(rawDate);
-
-
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
-
-        return "";
-
-    }
-
-
-    return (
-
-        date.getFullYear() +
-
-        "-" +
-
-        String(
-            date.getMonth() + 1
-        ).padStart(2, "0") +
-
-        "-" +
-
-        String(
-            date.getDate()
-        ).padStart(2, "0")
-
-    );
-
+    set("totalAttempts", attempts.length.toLocaleString());
+    set("uniqueStudents", new Set(attempts.map(a => a.studentId).filter(Boolean)).size.toLocaleString());
+    set("averageScore", scores.length ? percent(scores.reduce((s, v) => s + v, 0) / scores.length) : "-");
+    set("highestScore", scores.length ? percent(Math.max(...scores)) : "-");
+    set("passRate", scores.length ? percent(scores.filter(v => v >= RESULTS_PASS_MARK).length * 100 / scores.length) : "-");
+    set("inProgressAttempts", attempts.filter(a => resultsStatus(a) === "in_progress").length.toLocaleString());
 }
 
 
-/* =========================================================
-   RENDER RESULTS TABLE
-========================================================= */
+/* ---------- table ---------- */
+
+function resultsNode(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function resultsButton(action, key, icon, label) {
+    const button = resultsNode("button", `results-action results-action-${action}`);
+    button.type = "button";
+    button.dataset.action = action;
+    button.dataset.key = key;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.disabled = resultsBusy;
+    button.appendChild(resultsNode("i", `fa-solid ${icon}`));
+    return button;
+}
+
+function resultsStatusBadge(attempt) {
+    const text = resultsStatusText(attempt);
+    return resultsNode("span", `results-status ${text.toLowerCase().replace(" ", "-")}`, text);
+}
+
+
+function fillResultsSubjects(container, attempt) {
+    container.replaceChildren();
+
+    if (attempt.type === "quiz") {
+        const chip = resultsNode("span", "results-chip", attempt.topic ? `${attempt.exam}: ${attempt.topic}` : attempt.exam);
+        container.appendChild(chip);
+        return;
+    }
+
+    const subjects = resultsBreakdowns.get(attempt.$id);
+
+    if (!subjects) {
+        container.appendChild(resultsNode("span", "results-muted",
+            resultsFailed.has(attempt.$id) ? "Could not load scores" : "Loading scores..."));
+        return;
+    }
+    if (!subjects.length) {
+        container.appendChild(resultsNode("span", "results-muted", "No saved answers"));
+        return;
+    }
+    subjects.forEach(subject => {
+        const chip = resultsNode("span", "results-chip");
+        chip.append(
+            resultsNode("span", "", subject.name),
+            resultsNode("b", "", `${subject.correct}/${subject.total}`));
+        container.appendChild(chip);
+    });
+}
+
+
+function refreshResultsSubjectCells() {
+    document.querySelectorAll("#resultsTableBody [data-subjects-for]").forEach(container => {
+        const attempt = resultsAll.find(a => a.key === container.dataset.subjectsFor);
+        if (attempt) fillResultsSubjects(container, attempt);
+    });
+    const open = resultsAll.find(a => a.key === resultsOpenKey);
+    if (open) renderResultsDetailSubjects(open);
+}
+
 
 function renderResultsTable() {
-
-    const tbody =
-        resultsElements.tableBody;
-
-
-    if (!tbody) {
-        return;
-    }
-
-
+    const tbody = resultsEl("resultsTableBody");
+    if (!tbody) return;
     tbody.replaceChildren();
 
+    const start = (resultsCurrentPage - 1) * RESULTS_PAGE_SIZE;
+    const page = resultsFiltered.slice(start, start + RESULTS_PAGE_SIZE);
 
-    /* ================================================
-       EMPTY RESULTS
-    ================================================ */
-
-    if (
-        resultsFilteredAttempts.length === 0
-    ) {
-
-        const row =
-            document.createElement("tr");
-
-
-        const cell =
-            document.createElement("td");
-
-
-        cell.colSpan = 9;
-
-        cell.textContent =
-            "No matching CBT attempts found.";
-
-
+    if (!page.length) {
+        const row = resultsNode("tr");
+        const cell = resultsNode("td", "", "No matching attempts found.");
+        cell.colSpan = 7;
         row.appendChild(cell);
+        tbody.appendChild(row);
+    }
+
+    page.forEach(attempt => {
+        const row = resultsNode("tr");
+        const cell = (label, ...children) => {
+            const td = resultsNode("td");
+            td.dataset.label = label;
+            const inner = resultsNode("div", "results-cell");
+            inner.append(...children);
+            td.appendChild(inner);
+            row.appendChild(td);
+        };
+
+        cell("Student",
+            resultsNode("strong", "", attempt.studentName),
+            resultsNode("small", "", [attempt.studentEmail, attempt.studentDepartment].filter(Boolean).join(" · ") || "No details"));
+
+        cell("Type",
+            resultsNode("span", `results-type ${attempt.type}`, attempt.type === "cbt" ? "CBT" : "Quiz"),
+            resultsNode("small", "", attempt.exam));
+
+        const subjects = resultsNode("div", "results-chips");
+        subjects.dataset.subjectsFor = attempt.key;
+        fillResultsSubjects(subjects, attempt);
+        cell("Subjects & scores", subjects);
+
+        cell("Total score",
+            resultsNode("b", "results-score", resultsScoreText(attempt)),
+            resultsNode("small", "", resultsPercentText(attempt)));
+
+        cell("Date", resultsNode("span", "", resultsDateText(attempt.time)));
+        cell("Status", resultsStatusBadge(attempt));
+
+        const actions = resultsNode("div", "results-actions");
+        actions.appendChild(resultsButton("view", attempt.key, "fa-eye", "View result"));
+        if (attempt.type === "cbt") {
+            actions.appendChild(resultsButton("delete", attempt.key, "fa-trash", "Delete CBT attempt"));
+        }
+        cell("Actions", actions);
 
         tbody.appendChild(row);
-
-
-        updateResultsPagination();
-
-        return;
-
-    }
-
-
-    /* ================================================
-       PAGINATION RANGE
-    ================================================ */
-
-    const startIndex =
-
-        (resultsCurrentPage - 1) *
-
-        RESULTS_PAGE_SIZE;
-
-
-    const pageRows =
-
-        resultsFilteredAttempts.slice(
-
-            startIndex,
-
-            startIndex + RESULTS_PAGE_SIZE
-
-        );
-
-
-    /* ================================================
-       RENDER EACH ATTEMPT
-    ================================================ */
-
-    pageRows.forEach(
-        function (attempt) {
-
-            const row =
-                document.createElement("tr");
-
-
-            /* STUDENT */
-
-            const studentCell =
-                document.createElement("td");
-
-
-            const studentName =
-                document.createElement("strong");
-
-
-            studentName.textContent =
-                attempt.studentName;
-
-
-            const studentEmail =
-                document.createElement("small");
-
-
-            studentEmail.textContent =
-                attempt.studentEmail ||
-                "No email available";
-
-
-            studentCell.append(
-                studentName,
-                document.createElement("br"),
-                studentEmail
-            );
-
-
-            row.appendChild(studentCell);
-
-
-            /* DEPARTMENT */
-
-            row.appendChild(
-                createResultsCell(
-                    attempt.studentDepartment || "—"
-                )
-            );
-
-
-           /* EXAMINATION */
-
-row.appendChild(
-    createResultsCell(
-        getResultsExamName(
-            attempt.examTypeId
-        )
-    )
-);
-
-
-            /* SCORE */
-
-const percentage =
-                Number(
-                    attempt.percentage
-                );
-
-
-            const scoreCell =
-                createResultsCell(
-                    Number.isFinite(percentage)
-                        ? percentage.toFixed(1) + "%"
-                        : "—"
-                );
-
-
-            row.appendChild(scoreCell);
-
-
-            /* CORRECT ANSWERS */
-
-            row.appendChild(
-                createResultsCell(
-                    attempt.correctAnswers ?? 0
-                )
-            );
-
-
-            /* TOTAL QUESTIONS */
-
-            row.appendChild(
-                createResultsCell(
-                    attempt.totalQuestions ?? 0
-                )
-            );
-
-
-            /* DATE */
-
-            row.appendChild(
-                createResultsCell(
-                    formatResultsDate(
-                        attempt
-                    )
-                )
-            );
-
-
-            /* STATUS */
-
-            const statusCell =
-                document.createElement("td");
-
-
-            const statusBadge =
-                document.createElement("span");
-
-
-            const status =
-                String(
-                    attempt.status || "unknown"
-                )
-                .toLowerCase()
-                .trim();
-
-
-            statusBadge.className =
-                "results-status-badge";
-
-
-            statusBadge.textContent =
-                formatResultsStatus(status);
-
-
-            statusBadge.classList.add(
-
-                status === "completed"
-
-                    ? "completed"
-
-                    : status === "in_progress"
-
-                    ? "in-progress"
-
-                    : "unknown"
-
-            );
-
-
-            statusCell.appendChild(
-                statusBadge
-            );
-
-
-            row.appendChild(statusCell);
-
-
-/* =====================================================
-   ACTION — VIEW CBT RESULT
-===================================================== */
-
-const actionCell =
-    document.createElement("td");
-
-
-const viewButton =
-    document.createElement("button");
-
-
-viewButton.type = "button";
-
-viewButton.className =
-    "results-view-btn";
-
-viewButton.textContent = "View";
-
-
-viewButton.dataset.attemptId =
-    attempt.$id;
-
-
-/* Enable the button */
-
-viewButton.disabled = false;
-
-viewButton.title =
-    "View detailed CBT examination result";
-
-
-/* Add button to action cell */
-
-actionCell.appendChild(viewButton);
-
-
-/* Add action cell to row */
-
-row.appendChild(actionCell);
-
-            tbody.appendChild(row);
-
+    });
+
+    updateResultsControls();
+    loadResultsBreakdowns(page);
+}
+
+
+function updateResultsControls() {
+    const total = resultsFiltered.length;
+    const start = (resultsCurrentPage - 1) * RESULTS_PAGE_SIZE;
+
+    resultsEl("resultsPaginationInfo").textContent = total
+        ? `Showing ${start + 1}–${Math.min(start + RESULTS_PAGE_SIZE, total)} of ${total} attempts`
+        : "No attempts to show";
+    resultsEl("resultsPageNumber").textContent = `Page ${resultsCurrentPage} of ${resultsTotalPages()}`;
+    resultsEl("previousResultsPage").disabled = resultsCurrentPage <= 1;
+    resultsEl("nextResultsPage").disabled = resultsCurrentPage >= resultsTotalPages();
+    resultsEl("downloadResultsPdfBtn").disabled = resultsBusy || !total;
+    resultsEl("clearCbtAttemptsBtn").disabled = resultsBusy || !resultsAll.some(a => a.type === "cbt");
+}
+
+
+/* ---------- delete ---------- */
+
+async function deleteCbtAttemptRows(attemptId) {
+    const remove = (tableId, rowId) => withResultsRetry(async () => {
+        try {
+            await tablesDB.deleteRow({ databaseId: DATABASE_ID, tableId, rowId });
+        } catch (error) {
+            if (error?.code !== 404) throw error;   // already gone
         }
-    );
+    });
 
+    const answers = await fetchAllResultsRows(CBT_ANSWERS_TABLE_ID, [Query.equal("attemptId", attemptId)]);
 
-    updateResultsPagination();
-
-}
-
-/* =========================================================
-   CREATE SAFE TABLE CELL
-========================================================= */
-
-function createResultsCell(value) {
-
-    const cell =
-        document.createElement("td");
-
-
-    cell.textContent =
-        String(value ?? "—");
-
-
-    return cell;
-
-}
-
-
-/* =========================================================
-   FORMAT STATUS
-========================================================= */
-
-function formatResultsStatus(status) {
-
-    const labels = {
-
-        completed: "Completed",
-
-        in_progress: "In Progress",
-
-        unknown: "Unknown"
-
-    };
-
-
-    return labels[status] || status;
-
-}
-
-
-/* =========================================================
-   FORMAT DATE FOR TABLE
-========================================================= */
-
-function formatResultsDate(attempt) {
-
-    const rawDate =
-
-        attempt.completedAt ||
-
-        attempt.startedAt ||
-
-        attempt.$createdAt;
-
-
-    if (!rawDate) {
-        return "—";
+    for (let i = 0; i < answers.length; i += 5) {
+        await Promise.all(answers.slice(i, i + 5).map(a => remove(CBT_ANSWERS_TABLE_ID, a.$id)));
     }
 
+    // The attempt goes last, so a failure above can simply be retried.
+    await remove(CBT_ATTEMPTS_TABLE_ID, attemptId);
+}
 
-    const date =
-        new Date(rawDate);
+
+function resultsDeleteError(error) {
+    return error?.code === 401 || error?.code === 403
+        ? "Appwrite refused the delete. Give the admin Delete permission on the CBT attempts and CBT answers tables."
+        : error?.message || "Unknown error.";
+}
 
 
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
+async function deleteOneCbtAttempt(attempt) {
+    if (resultsBusy) return;
 
-        return "—";
+    const confirmed = await confirmResultsAction({
+        title: "Delete CBT attempt?",
+        text: `${attempt.studentName}'s ${attempt.exam} attempt (${resultsDateText(attempt.time)}) and its answers will be permanently deleted.`,
+        button: "Delete attempt"
+    });
+    if (!confirmed) return;
 
+    setResultsBusy(true);
+    showResultsMessage("Deleting attempt...", "loading");
+
+    try {
+        await deleteCbtAttemptRows(attempt.$id);
+        resultsAll = resultsAll.filter(a => a.key !== attempt.key);
+        closeResultsDetail();
+        showResultsMessage("CBT attempt deleted.", "success");
+    } catch (error) {
+        console.error("Unable to delete attempt:", error);
+        showResultsMessage(`Could not delete the attempt. ${resultsDeleteError(error)}`, "error");
+    } finally {
+        setResultsBusy(false);
     }
+}
 
 
-    return date.toLocaleDateString(
-        undefined,
-        {
+async function clearAllCbtAttempts() {
+    if (resultsBusy) return;
+    const attempts = resultsAll.filter(a => a.type === "cbt");
+    if (!attempts.length) return;
 
-            year: "numeric",
+    const running = attempts.filter(a => resultsStatus(a) === "in_progress").length;
+    const confirmed = await confirmResultsAction({
+        title: "Clear ALL CBT attempts?",
+        text: `This permanently deletes all ${attempts.length} CBT attempts and their answers, not just the ones shown by your filters.` +
+            (running ? ` ${running} are still in progress.` : "") +
+            " Quiz attempts are not affected. Download a PDF first if you need a copy.",
+        button: "Clear all",
+        word: "DELETE"
+    });
+    if (!confirmed) return;
 
-            month: "short",
+    setResultsBusy(true);
+    let done = 0;
+    let failed = 0;
+    let lastError = null;
 
-            day: "numeric"
-
+    for (const attempt of attempts) {
+        showResultsMessage(`Deleting ${done + failed + 1} of ${attempts.length}. Keep this page open...`, "loading");
+        try {
+            await deleteCbtAttemptRows(attempt.$id);
+            resultsAll = resultsAll.filter(a => a.key !== attempt.key);
+            done++;
+        } catch (error) {
+            console.error("Unable to delete attempt:", attempt.$id, error);
+            failed++;
+            lastError = error;
+            // A permission error will repeat for every row, so stop.
+            if (error?.code === 401 || error?.code === 403) break;
         }
-    );
+    }
 
+    setResultsBusy(false);
+    showResultsMessage(
+        lastError
+            ? `Deleted ${done} of ${attempts.length} CBT attempts. ${resultsDeleteError(lastError)}`
+            : `All ${done} CBT attempts were deleted.`,
+        lastError ? "error" : "success");
 }
 
 
-/* =========================================================
-   UPDATE PAGINATION
-========================================================= */
-
-function updateResultsPagination() {
-
-    const total =
-        resultsFilteredAttempts.length;
-
-
-    const totalPages =
-        Math.max(
-            1,
-            Math.ceil(
-                total / RESULTS_PAGE_SIZE
-            )
-        );
-
-
-    const start =
-
-        total === 0
-
-            ? 0
-
-            : (
-                (resultsCurrentPage - 1) *
-                RESULTS_PAGE_SIZE
-            ) + 1;
-
-
-    const end =
-
-        Math.min(
-            resultsCurrentPage *
-            RESULTS_PAGE_SIZE,
-
-            total
-        );
-
-
-    if (resultsElements.paginationInfo) {
-
-        resultsElements.paginationInfo.textContent =
-
-            total === 0
-
-                ? "No attempts loaded"
-
-                : `Showing ${start}–${end} of ${total} attempts`;
-
-    }
-
-
-    if (resultsElements.pageNumber) {
-
-        resultsElements.pageNumber.textContent =
-
-            `Page ${resultsCurrentPage} of ${totalPages}`;
-
-    }
-
-
-    if (resultsElements.previousButton) {
-
-        resultsElements.previousButton.disabled =
-
-            resultsCurrentPage <= 1;
-
-    }
-
-
-    if (resultsElements.nextButton) {
-
-        resultsElements.nextButton.disabled =
-
-            resultsCurrentPage >= totalPages;
-
-    }
-
+function setResultsBusy(busy) {
+    resultsBusy = busy;
+    resultsEl("refreshResultsBtn").disabled = busy;
+    updateResultsStatistics();
+    applyResultsFilters();
 }
 
 
-/* =========================================================
-   LOADING STATE
-========================================================= */
+function confirmResultsAction({ title, text, button, word }) {
+    return new Promise(resolve => {
+        const dialog = resultsNode("dialog", "results-confirm");
+        const form = resultsNode("form");
+        form.method = "dialog";
+        form.append(resultsNode("h3", "", title), resultsNode("p", "", text));
 
-function setResultsLoading(isLoading) {
+        const ok = resultsNode("button", "results-btn results-btn-danger", button);
+        ok.value = "ok";
 
-    if (resultsElements.refreshButton) {
+        if (word) {
+            const label = resultsNode("label", "", `Type ${word} to confirm`);
+            const input = resultsNode("input");
+            input.autocomplete = "off";
+            input.addEventListener("input", () => { ok.disabled = input.value.trim() !== word; });
+            label.appendChild(input);
+            form.appendChild(label);
+            ok.disabled = true;
+        }
 
-        resultsElements.refreshButton.disabled =
-            isLoading;
+        const cancel = resultsNode("button", "results-btn", "Cancel");
+        cancel.value = "cancel";
+        cancel.formNoValidate = true;
 
-        resultsElements.refreshButton.innerHTML =
+        const actions = resultsNode("div", "results-confirm-actions");
+        actions.append(cancel, ok);
+        form.appendChild(actions);
+        dialog.appendChild(form);
+        document.body.appendChild(dialog);
 
-            isLoading
-
-                ? '<i class="fa-solid fa-spinner fa-spin"></i> Loading...'
-
-                : '<i class="fa-solid fa-rotate"></i> Refresh';
-
-    }
-
-
-    if (resultsElements.loader) {
-
-        resultsElements.loader.style.display =
-
-            isLoading ? "flex" : "none";
-
-    }
-
+        dialog.addEventListener("close", () => {
+            resolve(dialog.returnValue === "ok");
+            dialog.remove();
+        });
+        dialog.showModal();
+    });
 }
 
 
-/* =========================================================
-   TABLE MESSAGE
-========================================================= */
+/* ---------- detail view ---------- */
 
-function showResultsMessage(
-    message,
-    type = "info"
-) {
+function openResultsDetail(attempt) {
+    closeResultsDetail();
+    resultsOpenKey = attempt.key;
 
-    if (!resultsElements.message) {
-        return;
-    }
-
-
-    resultsElements.message.textContent =
-        message;
-
-
-    resultsElements.message.dataset.type =
-        type;
-
-
-    resultsElements.message.style.display =
-        "block";
-
-}
-
-
-
-/* =========================================================
-   APLUS TUTORS
-   ADMIN CBT RESULTS
-   RESULT DETAILS MODAL
-========================================================= */
-
-
-/* =========================================================
-   CREATE RESULT DETAILS MODAL
-========================================================= */
-
-function createResultsDetailModal() {
-
-    let modal = document.getElementById(
-        "resultsDetailModal"
-    );
-
-    if (modal) {
-        return modal;
-    }
-
-    modal = document.createElement("div");
-
+    const modal = resultsNode("dialog", "results-detail");
     modal.id = "resultsDetailModal";
 
-    modal.className = "results-detail-modal";
+    const header = resultsNode("header");
+    const heading = resultsNode("div");
+    heading.append(
+        resultsNode("small", "", attempt.type === "cbt" ? "CBT result" : "Quiz result"),
+        resultsNode("h2", "", attempt.studentName),
+        resultsNode("p", "", [attempt.studentEmail, attempt.studentDepartment].filter(Boolean).join(" · ")));
+    const close = resultsNode("button", "results-detail-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", closeResultsDetail);
+    header.append(heading, close);
 
-    modal.setAttribute("aria-hidden", "true");
+    const hero = resultsNode("div", "results-detail-hero");
+    hero.append(
+        resultsNode("strong", "", resultsScoreText(attempt)),
+        resultsNode("span", "", resultsPercentText(attempt)),
+        resultsStatusBadge(attempt));
 
-    modal.innerHTML = `
-        <div class="results-detail-backdrop"
-             data-close-results-modal="true">
-        </div>
+    const facts = resultsNode("dl");
+    const fact = (name, value) => {
+        const box = resultsNode("div");
+        box.append(resultsNode("dt", "", name), resultsNode("dd", "", String(value)));
+        facts.appendChild(box);
+    };
+    const when = value => value ? new Date(value).toLocaleString("en-GB") : "Not available";
 
-        <div class="results-detail-dialog"
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby="resultsDetailTitle">
+    fact(attempt.type === "cbt" ? "Examination" : "Subject", attempt.exam);
+    if (attempt.type === "quiz") fact("Topic", attempt.topic || "Not available");
+    fact("Correct answers", attempt.correctAnswers ?? 0);
+    fact("Wrong answers", attempt.wrongAnswers ?? 0);
+    fact("Unanswered", attempt.unanswered ?? 0);
+    fact("Total questions", attempt.totalQuestions ?? 0);
+    fact("Started", when(attempt.startedAt || attempt.$createdAt));
+    fact("Completed", when(attempt.completedAt));
 
-            <div class="results-detail-header">
+    const subjects = resultsNode("div", "results-detail-subjects");
+    subjects.id = "resultsDetailSubjects";
 
-                <div>
-                    <span class="results-detail-eyebrow">
-                        APLUS TUTORS
-                    </span>
-
-                    <h2 id="resultsDetailTitle">
-                        CBT Result Summary
-                    </h2>
-
-                    <p>
-                        Examination performance and student details
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    class="results-detail-close"
-                    aria-label="Close result details"
-                    data-close-results-modal="true">
-                    &times;
-                </button>
-
-            </div>
-
-            <div class="results-detail-body">
-
-                <div
-                    id="resultsDetailMessage"
-                    class="results-detail-message"
-                    aria-live="polite">
-                </div>
-
-                <div
-                    id="resultsDetailContent"
-                    hidden>
-
-                    <div class="results-detail-student">
-
-                        <div class="results-detail-avatar">
-                            <i class="fas fa-user-graduate"></i>
-                        </div>
-
-                        <div class="results-detail-student-info">
-
-                            <h3 id="detailStudentName">
-                                Student
-                            </h3>
-
-                            <p id="detailStudentEmail">
-                                —
-                            </p>
-
-                            <span id="detailStudentDepartment">
-                                —
-                            </span>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="results-detail-section">
-
-                        <h3>
-                            <i class="fas fa-file-alt"></i>
-                            Examination Information
-                        </h3>
-
-                        <div class="results-detail-grid">
-
-                            <div class="results-detail-item">
-                                <span>Examination</span>
-                                <strong id="detailExamName">—</strong>
-                            </div>
-
-                            <div class="results-detail-item">
-                                <span>Attempt ID</span>
-                                <strong id="detailAttemptId">—</strong>
-                            </div>
-
-                            <div class="results-detail-item">
-                                <span>Status</span>
-                                <strong id="detailAttemptStatus">—</strong>
-                            </div>
-
-                            <div class="results-detail-item">
-                                <span>Date Started</span>
-                                <strong id="detailStartedAt">—</strong>
-                            </div>
-
-                            <div class="results-detail-item">
-                                <span>Date Completed</span>
-                                <strong id="detailCompletedAt">—</strong>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="results-detail-section">
-
-                        <h3>
-                            <i class="fas fa-chart-bar"></i>
-                            Performance Summary
-                        </h3>
-
-                        <div class="results-detail-score-grid">
-
-                            <div class="results-detail-score-card">
-
-                                <span>Score</span>
-
-                                <strong id="detailScore">
-                                    —
-                                </strong>
-
-                            </div>
-
-                            <div class="results-detail-score-card">
-
-                                <span>Percentage</span>
-
-                                <strong id="detailPercentage">
-                                    —
-                                </strong>
-
-                            </div>
-
-                            <div class="results-detail-score-card">
-
-                                <span>Correct Answers</span>
-
-                                <strong id="detailCorrectAnswers">
-                                    —
-                                </strong>
-
-                            </div>
-
-                            <div class="results-detail-score-card">
-
-                                <span>Total Questions</span>
-
-                                <strong id="detailTotalQuestions">
-                                    —
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="results-detail-footer">
-
-                        <i class="fas fa-info-circle"></i>
-
-                        This summary displays examination performance
-                        only. Individual questions and answers are
-                        not displayed.
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-    `;
-
+    modal.append(header, hero, subjects, facts);
+    modal.addEventListener("click", event => { if (event.target === modal) closeResultsDetail(); });
+    modal.addEventListener("close", () => { if (modal.isConnected) closeResultsDetail(); });
     document.body.appendChild(modal);
 
+    renderResultsDetailSubjects(attempt);
+    modal.showModal();
+    loadResultsBreakdowns([attempt]);
+}
 
-    /* CLOSE BUTTONS AND BACKDROP */
 
-    modal.addEventListener("click", function (event) {
+function renderResultsDetailSubjects(attempt) {
+    const box = resultsEl("resultsDetailSubjects");
+    if (!box || attempt.type !== "cbt") return;
+    box.replaceChildren(resultsNode("h3", "", "Scores per subject"));
 
-        if (
-            event.target.closest(
-                "[data-close-results-modal='true']"
-            )
-        ) {
-            closeResultsDetailModal();
+    const subjects = resultsBreakdowns.get(attempt.$id);
+    if (!subjects?.length) {
+        box.appendChild(resultsNode("p", "results-muted",
+            subjects ? "No saved answers for this attempt." :
+            resultsFailed.has(attempt.$id) ? "Could not load scores." : "Loading scores..."));
+        return;
+    }
+
+    subjects.forEach(subject => {
+        const percent = Math.round(subject.correct * 100 / subject.total);
+        const item = resultsNode("div", "results-subject");
+        const bar = resultsNode("div", "results-bar");
+        const fill = resultsNode("span", percent >= RESULTS_PASS_MARK ? "pass" : "fail");
+        fill.style.width = `${percent}%`;
+        bar.appendChild(fill);
+        item.append(
+            resultsNode("strong", "", subject.name),
+            resultsNode("b", "", `${subject.correct}/${subject.total} (${percent}%)`),
+            bar);
+        box.appendChild(item);
+    });
+}
+
+
+function closeResultsDetail() {
+    resultsOpenKey = null;
+    const modal = resultsEl("resultsDetailModal");
+    if (modal) modal.remove();
+}
+
+
+/* ---------- PDF ---------- */
+
+/* The built-in PDF fonts only cover Latin text, so accents such as ọ become o. */
+function resultsPdfText(value) {
+    return String(value ?? "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\u2013\u2014]/g, "-")
+        .replace(/₦/g, "NGN ")
+        .replace(/\s+/g, " ")
+        .replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
+}
+
+
+async function downloadResultsPdf() {
+    if (resultsBusy || !resultsFiltered.length) return;
+    if (!window.PDFLib) {
+        showResultsMessage("The PDF tool did not load. Check your connection and reload the page.", "error");
+        return;
+    }
+
+    const rows = [...resultsFiltered];
+    setResultsBusy(true);
+    showResultsMessage(`Preparing PDF of ${rows.length} attempts...`, "loading");
+
+    try {
+        await loadResultsBreakdowns(rows);
+        if (rows.some(a => a.type === "cbt" && !resultsBreakdowns.has(a.$id))) {
+            throw new Error("Some subject scores could not be loaded.");
         }
 
+        const bytes = await buildResultsPdf(rows);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        link.download = `aplus-results-${resultsLocalDate(Date.now())}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        showResultsMessage("PDF downloaded.", "success");
+    } catch (error) {
+        console.error("Unable to create PDF:", error);
+        showResultsMessage(`Could not create the PDF. ${error.message || ""}`, "error");
+    } finally {
+        setResultsBusy(false);
+    }
+}
+
+
+async function buildResultsPdf(attempts) {
+    const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+
+    const width = 842, height = 595, margin = 30, size = 8, line = 11;   // A4 landscape
+    const maroon = rgb(0.55, 0, 0), grey = rgb(0.4, 0.4, 0.4), black = rgb(0.1, 0.1, 0.1);
+    const columns = [
+        ["Student", 150], ["Type", 32], ["Examination", 90], ["Subjects and scores", 260],
+        ["Total", 75], ["Date", 62], ["Status", 113]
+    ];
+
+    const wrap = (value, maxWidth, useFont) => {
+        const lines = [];
+        let current = "";
+        resultsPdfText(value).split(" ").forEach(word => {
+            const next = current ? `${current} ${word}` : word;
+            if (useFont.widthOfTextAtSize(next, size) <= maxWidth) { current = next; return; }
+            if (current) lines.push(current);
+            current = "";
+            for (const character of word) {       // break very long words
+                if (useFont.widthOfTextAtSize(current + character, size) > maxWidth) {
+                    lines.push(current);
+                    current = "";
+                }
+                current += character;
+            }
+        });
+        lines.push(current);
+        return lines;
+    };
+
+    let page, y;
+    const header = () => {
+        page = pdf.addPage([width, height]);
+        y = height - margin;
+        page.drawText("Aplus Tutors - Student Results", { x: margin, y: y - 14, size: 15, font: bold, color: maroon });
+        page.drawText(`${attempts.length} attempts, generated ${resultsDateText(Date.now())}`,
+            { x: margin, y: y - 28, size: 8, font, color: grey });
+        y -= 38;
+        page.drawRectangle({ x: margin, y: y - 18, width: width - margin * 2, height: 18, color: maroon });
+        let x = margin;
+        columns.forEach(([title, w]) => {
+            page.drawText(title, { x: x + 4, y: y - 12, size, font: bold, color: rgb(1, 1, 1) });
+            x += w;
+        });
+        y -= 18;
+    };
+    header();
+
+    attempts.forEach(attempt => {
+        const subjects = attempt.type === "cbt"
+            ? (resultsBreakdowns.get(attempt.$id) || []).map(s => `${s.name}: ${s.correct}/${s.total}`)
+            : [attempt.topic || attempt.exam];
+        const values = [
+            [attempt.studentName, attempt.studentEmail],
+            [attempt.type === "cbt" ? "CBT" : "Quiz"],
+            [attempt.exam],
+            subjects.length ? subjects : ["No saved answers"],
+            [resultsScoreText(attempt), resultsPercentText(attempt)],
+            [resultsDateText(attempt.time)],
+            [resultsStatusText(attempt)]
+        ];
+        const cells = values.map((parts, i) =>
+            parts.filter(Boolean).flatMap(part => wrap(part, columns[i][1] - 8, font)));
+        const rowHeight = Math.max(...cells.map(c => c.length)) * line + 6;
+
+        if (y - rowHeight < margin) header();
+
+        let x = margin;
+        cells.forEach((cell, i) => {
+            cell.forEach((text, n) =>
+                page.drawText(text, { x: x + 4, y: y - 11 - n * line, size, font, color: black }));
+            x += columns[i][1];
+        });
+        y -= rowHeight;
+        page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 0.5, color: rgb(0.85, 0.85, 0.85) });
     });
 
+    pdf.getPages().forEach((p, i, all) =>
+        p.drawText(`Page ${i + 1} of ${all.length}`, { x: width - margin - 55, y: 14, size: 8, font, color: grey }));
 
-    /* ESCAPE KEY */
-
-    document.addEventListener("keydown", function (event) {
-
-        if (
-            event.key === "Escape" &&
-            modal.classList.contains("is-open")
-        ) {
-            closeResultsDetailModal();
-        }
-
-    });
-
-    return modal;
-
+    return pdf.save();
 }
 
 
-/* =========================================================
-   SAFE TEXT HELPER
-========================================================= */
+/* ---------- page state ---------- */
 
-function setResultsDetailText(elementId, value) {
-
-    const element = document.getElementById(elementId);
-
-    if (!element) {
-        return;
+function setResultsLoading(isLoading) {
+    const refresh = resultsEl("refreshResultsBtn");
+    if (refresh) {
+        refresh.disabled = isLoading;
+        refresh.innerHTML = isLoading
+            ? '<i class="fa-solid fa-spinner fa-spin"></i> Loading...'
+            : '<i class="fa-solid fa-rotate"></i> Refresh';
     }
-
-    element.textContent =
-        value === null ||
-        value === undefined ||
-        value === ""
-            ? "—"
-            : String(value);
-
+    if (resultsEl("pageLoader")) resultsEl("pageLoader").style.display = isLoading ? "flex" : "none";
 }
 
-
-/* =========================================================
-   GET AVAILABLE VALUE FROM ATTEMPT
-========================================================= */
-
-function getResultsDetailValue(object, keys) {
-
-    if (!object) {
-        return null;
-    }
-
-    for (const key of keys) {
-
-        const value = object[key];
-
-        if (
-            value !== undefined &&
-            value !== null &&
-            value !== ""
-        ) {
-            return value;
-        }
-
-    }
-
-    return null;
-
-}
-
-
-/* =========================================================
-   FORMAT RESULT DETAIL DATE
-========================================================= */
-
-function formatResultsDetailDate(value) {
-
-    if (!value) {
-        return "Not available";
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return "Not available";
-    }
-
-    return date.toLocaleString();
-
-}
-
-
-/* =========================================================
-   OPEN RESULT DETAILS MODAL
-========================================================= */
-
-function openResultsDetailModal(attemptId) {
-
-    const modal = createResultsDetailModal();
-
-    const message = document.getElementById(
-        "resultsDetailMessage"
-    );
-
-    const content = document.getElementById(
-        "resultsDetailContent"
-    );
-
-    message.textContent = "Loading examination summary...";
-
-    message.hidden = false;
-
-    content.hidden = true;
-
-    modal.classList.add("is-open");
-
-    modal.setAttribute("aria-hidden", "false");
-
-    document.body.classList.add(
-        "results-detail-modal-open"
-    );
-
-
-    /* FIND THE ALREADY-LOADED ATTEMPT */
-
-    const attempt = resultsEnrichedAttempts.find(
-        function (item) {
-
-            return item.$id === attemptId;
-
-        }
-    );
-
-
-    if (!attempt) {
-
-        message.textContent =
-            "The examination result could not be found. Refresh the page and try again.";
-
-        return;
-
-    }
-
-
-    /* STUDENT INFORMATION */
-
-    setResultsDetailText(
-        "detailStudentName",
-        attempt.studentName || "Unknown Student"
-    );
-
-    setResultsDetailText(
-        "detailStudentEmail",
-        attempt.studentEmail || "Email unavailable"
-    );
-
-    setResultsDetailText(
-        "detailStudentDepartment",
-        attempt.studentDepartment || "Department unavailable"
-    );
-
-
-    /* EXAMINATION INFORMATION */
-
-    const examName = getResultsExamName(
-        attempt.examTypeId
-    );
-
-    setResultsDetailText(
-        "detailExamName",
-        examName || "CBT Examination"
-    );
-
-    setResultsDetailText(
-        "detailAttemptId",
-        attempt.$id
-    );
-
-
-    /* STATUS */
-
-    const rawStatus = getResultsDetailValue(
-        attempt,
-        ["status", "attemptStatus"]
-    );
-
-    const statusText = rawStatus
-        ? String(rawStatus)
-            .replace(/[_-]+/g, " ")
-            .replace(/\b\w/g, function (letter) {
-                return letter.toUpperCase();
-            })
-        : "Unknown";
-
-    setResultsDetailText(
-        "detailAttemptStatus",
-        statusText
-    );
-
-
-    /* DATES */
-
-    const startedAt = getResultsDetailValue(
-        attempt,
-        [
-            "startedAt",
-            "startTime",
-            "$createdAt"
-        ]
-    );
-
-    const completedAt = getResultsDetailValue(
-        attempt,
-        [
-            "completedAt",
-            "submittedAt",
-            "endTime"
-        ]
-    );
-
-    setResultsDetailText(
-        "detailStartedAt",
-        formatResultsDetailDate(startedAt)
-    );
-
-    setResultsDetailText(
-        "detailCompletedAt",
-        formatResultsDetailDate(completedAt)
-    );
-
-
-    /* PERFORMANCE */
-
-    const percentage = getResultsDetailValue(
-        attempt,
-        [
-            "percentage",
-            "scorePercentage"
-        ]
-    );
-
-    const correctAnswers = getResultsDetailValue(
-        attempt,
-        [
-            "correctAnswers",
-            "correctCount"
-        ]
-    );
-
-    const totalQuestions = getResultsDetailValue(
-        attempt,
-        [
-            "totalQuestions",
-            "questionCount"
-        ]
-    );
-
-    const score = getResultsDetailValue(
-        attempt,
-        [
-            "score",
-            "totalScore",
-            "marksObtained"
-        ]
-    );
-
-
-    setResultsDetailText(
-        "detailPercentage",
-        percentage !== null
-            ? Number.isFinite(Number(percentage))
-                ? Number(percentage).toFixed(1) + "%"
-                : percentage
-            : "Not available"
-    );
-
-
-    setResultsDetailText(
-        "detailCorrectAnswers",
-        correctAnswers !== null
-            ? correctAnswers
-            : "Not available"
-    );
-
-
-    setResultsDetailText(
-        "detailTotalQuestions",
-        totalQuestions !== null
-            ? totalQuestions
-            : "Not available"
-    );
-
-
-    setResultsDetailText(
-        "detailScore",
-        score !== null
-            ? score
-            : percentage !== null
-                ? Number.isFinite(Number(percentage))
-                    ? Number(percentage).toFixed(1) + "%"
-                    : percentage
-                : "Not available"
-    );
-
-
-    /* SHOW THE SUMMARY */
-
-    message.hidden = true;
-
-    content.hidden = false;
-
-}
-
-
-/* =========================================================
-   CLOSE RESULT DETAILS MODAL
-========================================================= */
-
-function closeResultsDetailModal() {
-
-    const modal = document.getElementById(
-        "resultsDetailModal"
-    );
-
-    if (!modal) {
-        return;
-    }
-
-    modal.classList.remove("is-open");
-
-    modal.setAttribute("aria-hidden", "true");
-
-    document.body.classList.remove(
-        "results-detail-modal-open"
-    );
-
+function showResultsMessage(message, type = "info") {
+    const box = resultsEl("resultsMessage");
+    if (!box) return;
+    box.textContent = message;
+    box.dataset.type = type;
 }

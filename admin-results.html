@@ -64,7 +64,7 @@ PAGE LOADER
 
         <h3>Aplus Tutors</h3>
 
-        <p>Loading your students cbt attempts...</p>
+        <p>Loading your students' attempts...</p>
 
     </div>
 
@@ -118,22 +118,29 @@ DASHBOARD LAYOUT
                 APLUS TUTORS ADMINISTRATION
             </span>
 
-            <h1>CBT Results</h1>
+            <h1>Student Results</h1>
 
             <p>
-                Monitor student examinations,
+                Monitor CBT examinations and quizzes,
                 scores, and academic performance.
             </p>
         </div>
 
-        <button
-            type="button"
-            class="results-refresh-btn"
-            id="refreshResultsBtn"
-        >
-            <i class="fa-solid fa-rotate"></i>
-            Refresh
-        </button>
+        <div class="results-header-actions">
+
+            <button type="button" class="results-btn" id="refreshResultsBtn">
+                <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+
+            <button type="button" class="results-btn results-btn-primary" id="downloadResultsPdfBtn" disabled>
+                <i class="fa-solid fa-file-pdf"></i> Download PDF
+            </button>
+
+            <button type="button" class="results-btn results-btn-danger" id="clearCbtAttemptsBtn" disabled>
+                <i class="fa-solid fa-trash-can"></i> Clear all CBT
+            </button>
+
+        </div>
 
     </section>
 
@@ -148,7 +155,7 @@ DASHBOARD LAYOUT
             </div>
 
             <div>
-                <p>Total CBT Attempts</p>
+                <p>Total Attempts</p>
 
                 <h2 id="totalAttempts">0</h2>
 
@@ -251,11 +258,17 @@ DASHBOARD LAYOUT
         <div class="results-section-header">
 
             <div>
-                <h2>Student CBT Attempts</h2>
+                <h2>Student Attempts</h2>
 
                 <p>
                     View examination history and student performance.
                 </p>
+            </div>
+
+            <div class="results-tabs" role="group" aria-label="Attempt type">
+                <button type="button" data-results-type="all" class="is-active" aria-pressed="true">All</button>
+                <button type="button" data-results-type="cbt" aria-pressed="false">CBT</button>
+                <button type="button" data-results-type="quiz" aria-pressed="false">Quiz</button>
             </div>
 
         </div>
@@ -339,22 +352,12 @@ DASHBOARD LAYOUT
                     <tr>
 
                         <th>Student</th>
-
-                        <th>Department</th>
-
-                        <th>Examination</th>
-
-                        <th>Score</th>
-
-                        <th>Correct</th>
-
-                        <th>Questions</th>
-
+                        <th>Type</th>
+                        <th>Subjects &amp; scores</th>
+                        <th>Total score</th>
                         <th>Date</th>
-
                         <th>Status</th>
-
-                        <th>Action</th>
+                        <th>Actions</th>
 
                     </tr>
 
@@ -429,6 +432,10 @@ DASHBOARD LAYOUT
 <script
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"
 ></script>
+
+<!-- PDF download -->
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
 <!-- Appwrite Configuration -->
 

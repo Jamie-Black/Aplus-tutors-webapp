@@ -242,10 +242,6 @@ POPULATE ADMIN USER
 POPULATE USER
 ==================================================*/
 
-/*==================================================
-POPULATE USER
-==================================================*/
-
 async function populateUser() {
 
     if (!currentAdmin) {

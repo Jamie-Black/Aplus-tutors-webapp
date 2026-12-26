@@ -1,0 +1,5366 @@
+/* ==================================================
+   APLUS TUTORS
+   STUDENT CBT
+   PHASE 1 — SETUP
+================================================== */
+
+
+/* ==================================================
+   ROOT
+================================================== */
+
+.student-cbt-page {
+
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+
+}
+
+
+/* ==================================================
+   PAGE HEADER
+================================================== */
+
+.student-cbt-header {
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 24px;
+
+    margin-bottom: 28px;
+
+}
+
+
+.student-cbt-eyebrow {
+
+    display: inline-flex;
+    align-items: center;
+
+    gap: 8px;
+
+    color: #b00020;
+
+    font-size: 0.75rem;
+    font-weight: 800;
+
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+
+    margin-bottom: 8px;
+
+}
+
+
+.student-cbt-header h1 {
+
+    margin: 0;
+
+    color: #111;
+
+    font-size: clamp(
+        1.8rem,
+        4vw,
+        2.5rem
+    );
+
+    font-weight: 800;
+
+}
+
+
+.student-cbt-header p {
+
+    margin: 8px 0 0;
+
+    color: #6b7280;
+
+    font-size: 0.95rem;
+
+}
+
+
+.student-cbt-header-icon {
+
+    width: 58px;
+    height: 58px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 16px;
+
+    background: #b00020;
+    color: #fff;
+
+    font-size: 1.35rem;
+
+}
+
+
+/* ==================================================
+   ALERT
+================================================== */
+
+#studentCbtAlert {
+
+    margin-bottom: 20px;
+
+}
+
+
+/* ==================================================
+   LOADING
+================================================== */
+
+.student-cbt-loading {
+
+    min-height: 240px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-direction: column;
+
+    gap: 14px;
+
+    color: #6b7280;
+
+}
+
+
+.student-cbt-loading .spinner-border {
+
+    width: 2rem;
+    height: 2rem;
+
+    color: #b00020;
+
+}
+
+
+/* ==================================================
+   CARDS
+================================================== */
+
+.student-cbt-card {
+
+    background: #fff;
+
+    border: 1px solid #e5e7eb;
+
+    border-radius: 18px;
+
+    padding: 24px;
+
+    margin-bottom: 20px;
+
+    box-shadow:
+        0 8px 24px rgba(
+            0,
+            0,
+            0,
+            0.04
+        );
+
+}
+
+
+.student-cbt-card-header {
+
+    display: flex;
+
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    margin-bottom: 22px;
+
+}
+
+
+.student-cbt-section-label {
+
+    display: block;
+
+    color: #b00020;
+
+    font-size: 0.72rem;
+
+    font-weight: 800;
+
+    letter-spacing: 0.1em;
+
+    text-transform: uppercase;
+
+    margin-bottom: 5px;
+
+}
+
+
+.student-cbt-card-header h2 {
+
+    margin: 0;
+
+    color: #171717;
+
+    font-size: 1.2rem;
+
+    font-weight: 750;
+
+}
+
+
+.student-cbt-card-header p {
+
+    margin: 6px 0 0;
+
+    color: #6b7280;
+
+    font-size: 0.9rem;
+
+}
+
+
+.student-cbt-card-icon {
+
+    width: 44px;
+    height: 44px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 12px;
+
+    background: #fff1f3;
+
+    color: #b00020;
+
+}
+
+
+/* ==================================================
+   FORM
+================================================== */
+
+.student-cbt-form-group {
+
+    margin-bottom: 0;
+
+}
+
+
+.student-cbt-form-group .form-label {
+
+    margin-bottom: 8px;
+
+    color: #222;
+
+    font-size: 0.88rem;
+
+    font-weight: 700;
+
+}
+
+
+.student-cbt-form-group .form-control,
+.student-cbt-form-group .form-select {
+
+    min-height: 48px;
+
+    border-radius: 10px;
+
+    border: 1px solid #d8dce2;
+
+    font-size: 0.92rem;
+
+}
+
+
+.student-cbt-form-group .form-control:focus,
+.student-cbt-form-group .form-select:focus {
+
+    border-color: #b00020;
+
+    box-shadow:
+        0 0 0 0.2rem rgba(
+            176,
+            0,
+            32,
+            0.1
+        );
+
+}
+
+
+.student-cbt-form-group .input-group-text {
+
+    border-color: #d8dce2;
+
+    background: #f8f9fa;
+
+    color: #555;
+
+    font-size: 0.85rem;
+
+}
+
+
+.student-cbt-help {
+
+    display: block;
+
+    margin-top: 7px;
+
+    color: #777;
+
+    font-size: 0.76rem;
+
+}
+
+
+/* ==================================================
+   SUBJECTS
+================================================== */
+
+.student-cbt-subjects {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(
+            auto-fit,
+            minmax(
+                180px,
+                1fr
+            )
+        );
+
+    gap: 12px;
+
+}
+
+
+.student-cbt-subject {
+
+    position: relative;
+
+}
+
+
+.student-cbt-subject input {
+
+    position: absolute;
+
+    opacity: 0;
+
+    pointer-events: none;
+
+}
+
+
+.student-cbt-subject label {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    min-height: 58px;
+
+    padding: 12px 14px;
+
+    border: 1px solid #e0e3e7;
+
+    border-radius: 12px;
+
+    background: #fff;
+
+    cursor: pointer;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.student-cbt-subject label:hover {
+
+    border-color: #c8a0a8;
+
+}
+
+
+.student-cbt-subject input:checked + label {
+
+    border-color: #b00020;
+
+    background: #fff6f7;
+
+    box-shadow:
+        0 4px 12px rgba(
+            176,
+            0,
+            32,
+            0.08
+        );
+
+}
+
+
+.student-cbt-subject-check {
+
+    width: 20px;
+    height: 20px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #cfd3d8;
+
+    border-radius: 6px;
+
+    color: transparent;
+
+    font-size: 0.7rem;
+
+}
+
+
+.student-cbt-subject input:checked + label
+.student-cbt-subject-check {
+
+    background: #b00020;
+
+    border-color: #b00020;
+
+    color: #fff;
+
+}
+
+
+.student-cbt-subject-info {
+
+    min-width: 0;
+
+}
+
+
+.student-cbt-subject-name {
+
+    display: block;
+
+    color: #222;
+
+    font-size: 0.88rem;
+
+    font-weight: 700;
+
+}
+
+
+.student-cbt-subject-code {
+
+    display: block;
+
+    margin-top: 2px;
+
+    color: #8a8f98;
+
+    font-size: 0.72rem;
+
+}
+
+
+.student-cbt-selection-info {
+
+    margin-top: 14px;
+
+    color: #6b7280;
+
+    font-size: 0.8rem;
+
+    font-weight: 600;
+
+}
+
+
+/* ==================================================
+   SUMMARY
+================================================== */
+
+.student-cbt-summary {
+
+    margin-bottom: 20px;
+
+    padding: 22px;
+
+    border-radius: 18px;
+
+    background: #111;
+
+    color: #fff;
+
+}
+
+
+.student-cbt-summary-header {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+
+    margin-bottom: 20px;
+
+}
+
+
+.student-cbt-summary-header .student-cbt-section-label {
+
+    color: #ff3157;
+
+}
+
+
+.student-cbt-summary-header h2 {
+
+    margin: 0;
+
+    font-size: 1.1rem;
+
+    font-weight: 750;
+
+}
+
+
+.student-cbt-summary-header > i {
+
+    color: #ff3157;
+
+    font-size: 1.1rem;
+
+}
+
+
+.student-cbt-summary-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(
+            4,
+            minmax(
+                0,
+                1fr
+            )
+        );
+
+    gap: 12px;
+
+}
+
+
+.student-cbt-summary-item {
+
+    padding: 14px;
+
+    border: 1px solid rgba(
+        255,
+        255,
+        255,
+        0.1
+    );
+
+    border-radius: 12px;
+
+    background: rgba(
+        255,
+        255,
+        255,
+        0.04
+    );
+
+}
+
+
+.student-cbt-summary-item span {
+
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: #a9a9a9;
+
+    font-size: 0.72rem;
+
+}
+
+
+.student-cbt-summary-item strong {
+
+    display: block;
+
+    color: #fff;
+
+    font-size: 0.9rem;
+
+}
+
+
+/* ==================================================
+   INSTRUCTIONS
+================================================== */
+
+.student-cbt-instructions {
+
+    padding: 16px;
+
+    border-radius: 12px;
+
+    background: #f8f9fa;
+
+    border: 1px solid #eceef0;
+
+    color: #444;
+
+    font-size: 0.88rem;
+
+    line-height: 1.7;
+
+    white-space: pre-line;
+
+}
+
+
+/* ==================================================
+   START CARD
+================================================== */
+
+.student-cbt-start-card {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding: 22px;
+
+    margin-bottom: 25px;
+
+    border: 1px solid #ead6da;
+
+    border-radius: 18px;
+
+    background: #fff8f9;
+
+}
+
+
+.student-cbt-start-card strong {
+
+    display: block;
+
+    color: #171717;
+
+    font-size: 1rem;
+
+}
+
+
+.student-cbt-start-card span {
+
+    display: block;
+
+    margin-top: 4px;
+
+    color: #6b7280;
+
+    font-size: 0.8rem;
+
+}
+
+
+.student-cbt-primary-btn {
+
+    min-height: 46px;
+
+    padding:
+        10px
+        18px;
+
+    border: none;
+
+    border-radius: 10px;
+
+    background: #b00020;
+
+    color: #fff;
+
+    font-weight: 700;
+
+}
+
+
+.student-cbt-primary-btn:hover {
+
+    background: #8f001a;
+
+    color: #fff;
+
+}
+
+
+.student-cbt-primary-btn:disabled {
+
+    opacity: 0.5;
+
+    cursor: not-allowed;
+
+}
+
+
+/* ==================================================
+   CBT QUESTION SCREEN
+================================================== */
+
+.student-cbt-question-screen {
+
+    width: 100%;
+
+}
+
+
+/* ==================================================
+   SUBJECT TABS
+================================================== */
+
+.student-cbt-subject-tabs {
+
+    display: flex;
+
+    align-items: stretch;
+
+    gap: 8px;
+
+    margin-bottom: 18px;
+
+    padding: 6px;
+
+    overflow-x: auto;
+
+    border:
+        1px solid
+        #e5e7eb;
+
+    border-radius: 14px;
+
+    background: #f8f9fa;
+
+    scrollbar-width: thin;
+
+}
+
+
+.student-cbt-subject-tab {
+
+    flex: 1 0 auto;
+
+    min-width: 120px;
+
+    min-height: 44px;
+
+    padding:
+        9px
+        16px;
+
+    border: 1px solid transparent;
+
+    border-radius: 10px;
+
+    background: transparent;
+
+    color: #666;
+
+    font-size: 0.82rem;
+
+    font-weight: 750;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.student-cbt-subject-tab:hover {
+
+    background: #fff;
+
+    color: #b00020;
+
+}
+
+
+.student-cbt-subject-tab.active {
+
+    background: #b00020;
+
+    color: #fff;
+
+    border-color: #b00020;
+
+    box-shadow:
+        0 4px 12px rgba(
+            176,
+            0,
+            32,
+            0.16
+        );
+
+}
+
+
+/* ==================================================
+   QUESTION CARD
+================================================== */
+
+.student-cbt-question-card {
+
+    background: #fff;
+
+    border:
+        1px solid
+        #e5e7eb;
+
+    border-radius: 18px;
+
+    padding: 24px;
+
+    margin-bottom: 20px;
+
+    box-shadow:
+        0 8px 24px rgba(
+            0,
+            0,
+            0,
+            0.04
+        );
+
+}
+
+
+/* ==================================================
+   QUESTION HEADER
+================================================== */
+
+.student-cbt-question-header {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+
+    margin-bottom: 14px;
+
+}
+
+
+.student-cbt-question-number {
+
+    color: #171717;
+
+    font-size: 0.9rem;
+
+    font-weight: 800;
+
+}
+
+
+.student-cbt-question-progress {
+
+    color: #777;
+
+    font-size: 0.78rem;
+
+    font-weight: 650;
+
+}
+
+
+/* ==================================================
+   PROGRESS BAR
+================================================== */
+
+.student-cbt-progress {
+
+    width: 100%;
+
+    height: 7px;
+
+    margin-bottom: 24px;
+
+    overflow: hidden;
+
+    border-radius: 99px;
+
+    background: #eceef0;
+
+}
+
+
+#studentCbtProgressBar {
+
+    height: 100%;
+
+    border-radius: 99px;
+
+    background: #b00020;
+
+    transition:
+        width 0.25s ease;
+
+}
+
+
+/* ==================================================
+   QUESTION TEXT
+================================================== */
+
+#studentCbtQuestionText {
+
+    margin-bottom: 24px;
+
+    color: #171717;
+
+    font-size: 1rem;
+
+    font-weight: 600;
+
+    line-height: 1.75;
+
+}
+
+
+#studentCbtQuestionText p {
+
+    margin-bottom: 12px;
+
+}
+
+
+#studentCbtQuestionText p:last-child {
+
+    margin-bottom: 0;
+
+}
+
+
+#studentCbtQuestionText img {
+
+    max-width: 100%;
+
+    height: auto;
+
+}
+
+
+/* ==================================================
+   QUESTION OPTIONS
+================================================== */
+
+#studentCbtOptions {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+
+}
+
+
+.student-cbt-option {
+
+    position: relative;
+
+}
+
+
+.student-cbt-option input {
+
+    position: absolute;
+
+    opacity: 0;
+
+    pointer-events: none;
+
+}
+
+
+.student-cbt-option label {
+
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 12px;
+
+    width: 100%;
+
+    padding: 14px 16px;
+
+    border:
+        1px solid
+        #e0e3e7;
+
+    border-radius: 12px;
+
+    background: #fff;
+
+    color: #333;
+
+    font-size: 0.9rem;
+
+    line-height: 1.6;
+
+    cursor: pointer;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.student-cbt-option label:hover {
+
+    border-color: #c8a0a8;
+
+    background: #fffafb;
+
+}
+
+
+.student-cbt-option input:checked + label {
+
+    border-color: #b00020;
+
+    background: #fff6f7;
+
+    box-shadow:
+        0 4px 12px rgba(
+            176,
+            0,
+            32,
+            0.08
+        );
+
+}
+
+
+.student-cbt-option-key {
+
+    width: 30px;
+    height: 30px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    border:
+        1px solid
+        #d5d8dc;
+
+    border-radius: 8px;
+
+    color: #666;
+
+    background: #f8f9fa;
+
+    font-size: 0.76rem;
+
+    font-weight: 800;
+
+}
+
+
+.student-cbt-option input:checked + label
+.student-cbt-option-key {
+
+    border-color: #b00020;
+
+    background: #b00020;
+
+    color: #fff;
+
+}
+
+
+/* ==================================================
+   QUESTION NAVIGATION
+================================================== */
+
+.student-cbt-navigation {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    margin-top: 24px;
+
+    padding-top: 20px;
+
+    border-top:
+        1px solid
+        #eeeeee;
+
+}
+
+
+.student-cbt-navigation button {
+
+    min-height: 44px;
+
+    padding:
+        9px
+        18px;
+
+    border:
+        1px solid
+        #d9dde2;
+
+    border-radius: 10px;
+
+    background: #fff;
+
+    color: #333;
+
+    font-size: 0.84rem;
+
+    font-weight: 750;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        opacity 0.2s ease;
+
+}
+
+
+.student-cbt-navigation button:hover:not(:disabled) {
+
+    border-color: #b00020;
+
+    color: #b00020;
+
+}
+
+
+.student-cbt-navigation button:disabled {
+
+    opacity: 0.4;
+
+    cursor: not-allowed;
+
+}
+
+
+/* ==================================================
+   NEXT BUTTON
+================================================== */
+
+#studentCbtNextBtn {
+
+    background: #b00020;
+
+    border-color: #b00020;
+
+    color: #fff;
+
+}
+
+
+#studentCbtNextBtn:hover:not(:disabled) {
+
+    background: #8f001a;
+
+    border-color: #8f001a;
+
+    color: #fff;
+
+}
+
+
+/* ==================================================
+   SUBMIT BUTTON
+================================================== */
+
+#studentCbtSubmitBtn {
+
+    background: #111;
+
+    border-color: #111;
+
+    color: #fff;
+
+}
+
+
+#studentCbtSubmitBtn:hover:not(:disabled) {
+
+    background: #000;
+
+    border-color: #000;
+
+}
+
+/* ==================================================
+   EMPTY / ERROR
+================================================== */
+
+.student-cbt-empty {
+
+    min-height: 320px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    flex-direction: column;
+
+    text-align: center;
+
+    padding: 30px;
+
+    border:
+        1px solid
+        #e5e7eb;
+
+    border-radius: 18px;
+
+    background: #fff;
+
+}
+
+
+.student-cbt-empty-icon {
+
+    width: 60px;
+    height: 60px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    margin-bottom: 16px;
+
+    border-radius: 16px;
+
+    background: #fff1f3;
+
+    color: #b00020;
+
+    font-size: 1.3rem;
+
+}
+
+
+.student-cbt-empty h2 {
+
+    margin: 0;
+
+    color: #222;
+
+    font-size: 1.2rem;
+
+}
+
+
+.student-cbt-empty p {
+
+    max-width: 480px;
+
+    margin:
+        8px
+        auto
+        20px;
+
+    color: #6b7280;
+
+    font-size: 0.88rem;
+
+    line-height: 1.6;
+
+}
+
+
+/* ==================================================
+   RESPONSIVE
+================================================== */
+
+@media (max-width: 767.98px) {
+
+    .student-cbt-header {
+
+        align-items: flex-start;
+
+    }
+
+
+    .student-cbt-header-icon {
+
+        width: 48px;
+        height: 48px;
+
+        border-radius: 13px;
+
+        font-size: 1.1rem;
+
+    }
+
+
+    .student-cbt-card {
+
+        padding: 18px;
+
+        border-radius: 15px;
+
+    }
+
+
+    .student-cbt-card-header {
+
+        margin-bottom: 18px;
+
+    }
+
+
+    .student-cbt-summary {
+
+        padding: 18px;
+
+        border-radius: 15px;
+
+    }
+
+
+    .student-cbt-summary-grid {
+
+        grid-template-columns:
+            repeat(
+                2,
+                minmax(
+                    0,
+                    1fr
+                )
+            );
+
+    }
+
+
+    .student-cbt-start-card {
+
+        align-items: stretch;
+
+        flex-direction: column;
+
+    }
+
+
+    .student-cbt-primary-btn {
+
+        width: 100%;
+
+    }
+    
+        /* ==================================================
+       CBT MOBILE
+    ================================================== */
+
+    .student-cbt-question-card {
+
+        padding: 18px;
+
+        border-radius: 15px;
+
+    }
+
+
+    .student-cbt-subject-tabs {
+
+        gap: 6px;
+
+        padding: 5px;
+
+        margin-bottom: 14px;
+
+    }
+
+
+    .student-cbt-subject-tab {
+
+        min-width: 105px;
+
+        min-height: 42px;
+
+        padding:
+            8px
+            12px;
+
+        font-size: 0.76rem;
+
+    }
+
+
+    .student-cbt-question-header {
+
+        align-items: flex-start;
+
+        flex-direction: column;
+
+        gap: 5px;
+
+    }
+
+
+    #studentCbtQuestionText {
+
+        font-size: 0.94rem;
+
+        line-height: 1.7;
+
+    }
+
+
+    .student-cbt-option label {
+
+        padding:
+            12px;
+
+        font-size: 0.86rem;
+
+    }
+
+
+    .student-cbt-navigation {
+
+        display: grid;
+
+        grid-template-columns:
+            1fr
+            1fr;
+
+    }
+
+
+    #studentCbtSubmitBtn {
+
+        grid-column:
+            1 / -1;
+
+    }
+
+}
+
+
+@media (max-width: 420px) {
+
+    .student-cbt-header h1 {
+
+        font-size: 1.65rem;
+
+    }
+
+
+    .student-cbt-header p {
+
+        font-size: 0.82rem;
+
+    }
+
+
+    .student-cbt-summary-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+
+    .student-cbt-subjects {
+
+        grid-template-columns: 1fr;
+
+    }
+    
+    
+    .student-cbt-subject-tab {
+
+        min-width: 95px;
+
+        font-size: 0.72rem;
+
+    }
+
+
+    .student-cbt-navigation button {
+
+        min-height: 42px;
+
+        padding:
+            8px
+            12px;
+
+        font-size: 0.78rem;
+
+    }
+    
+
+}
+
+/* ==================================================
+   APLUS TUTORS CBT TIMER
+================================================== */
+
+.student-cbt-timer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    width: 100%;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+
+    background: #111111;
+    color: #ffffff;
+
+    border: 1px solid #333333;
+    border-radius: 12px;
+}
+
+.student-cbt-timer-label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.student-cbt-timer-value {
+    font-family: monospace;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.student-cbt-timer-warning {
+    border-color: #d97706;
+}
+
+.student-cbt-timer-warning .student-cbt-timer-value {
+    color: #fbbf24;
+}
+
+.student-cbt-timer-critical {
+    background: #240810;
+    border-color: #dc143c;
+}
+
+.student-cbt-timer-critical .student-cbt-timer-value {
+    color: #ff3157;
+}
+
+@media (max-width: 576px) {
+
+    .student-cbt-timer {
+        padding: 12px 14px;
+    }
+
+    .student-cbt-timer-label {
+        font-size: 12px;
+    }
+
+    .student-cbt-timer-value {
+        font-size: 20px;
+    }
+
+}
+
+
+/* ==========================================
+   CBT FULL-SCREEN FALLBACK
+========================================== */
+
+.student-cbt-page.student-cbt-fullscreen-active {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    margin: 0;
+    overflow-y: auto;
+    background: white;
+    padding: 10px 15px;
+}
+
+/* Prevent background scrolling during CBT */
+
+body.student-cbt-fullscreen-body {
+    overflow: hidden;
+}
+
+/* Ensure the question screen fits the viewport */
+
+.student-cbt-fullscreen-active
+#studentCbtQuestionScreen {
+    min-height: 100%;
+    overflow-y: auto;
+}
+
+
+
+
+/* Hide the page heading during an active CBT */
+
+.student-cbt-fullscreen-active .student-cbt-page-heading {
+    display: none !important;
+}
+
+
+
+/* ==================================================
+   CBT RESULTS SCREEN
+================================================== */
+
+.student-cbt-results-screen {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 24px 0 40px;
+    color: var(--text-primary, #171717);
+}
+
+
+/* RESULTS HEADER */
+
+.student-cbt-results-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.student-cbt-results-icon {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 24px;
+    background: rgba(176, 0, 32, 0.1);
+    color: #b00020;
+    font-size: 32px;
+}
+
+.student-cbt-results-header h2 {
+    margin: 10px 0;
+    font-size: clamp(25px, 4vw, 36px);
+    font-weight: 800;
+}
+
+.student-cbt-results-header p {
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+}
+
+
+/* OVERALL SCORE CARD */
+
+.student-cbt-overall-card {
+    padding: 32px 24px;
+    margin-bottom: 24px;
+    text-align: center;
+    border: 1px solid #e9e9e9;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.student-cbt-results-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #777;
+}
+
+.student-cbt-overall-percentage {
+    margin: 12px 0;
+    color: #b00020;
+    font-size: clamp(48px, 10vw, 76px);
+    line-height: 1.1;
+    font-weight: 800;
+}
+
+.student-cbt-overall-card > p {
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.student-cbt-overall-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 22px;
+    border-top: 1px solid #eee;
+}
+
+.student-cbt-overall-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.student-cbt-overall-stats strong {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.student-cbt-overall-stats span {
+    color: #777;
+    font-size: 12px;
+}
+
+
+/* SUBJECT RESULTS CARD */
+
+.student-cbt-subject-results-card {
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid #e9e9e9;
+    border-radius: 22px;
+    background: #fff;
+}
+
+.student-cbt-results-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.student-cbt-results-section-heading h3 {
+    margin: 7px 0 0;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.student-cbt-results-section-heading > i {
+    color: #b00020;
+    font-size: 25px;
+}
+
+
+/* INDIVIDUAL SUBJECT */
+
+.student-cbt-subject-result {
+    padding: 20px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.student-cbt-subject-result:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.student-cbt-subject-result-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 13px;
+}
+
+.student-cbt-subject-result-name {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-subject-result-count {
+    color: #777;
+    font-size: 12px;
+}
+
+.student-cbt-subject-result-percentage {
+    flex-shrink: 0;
+    color: #b00020;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.student-cbt-subject-result-track {
+    height: 9px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #eee;
+}
+
+.student-cbt-subject-result-fill {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: #b00020;
+    transition: width 0.6s ease;
+}
+
+.student-cbt-subject-result-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    color: #777;
+    font-size: 12px;
+}
+
+
+/* EXAM DETAILS */
+
+.student-cbt-result-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 26px;
+}
+
+.student-cbt-result-details > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 20px;
+    border: 1px solid #e9e9e9;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.student-cbt-result-details i {
+    color: #b00020;
+    font-size: 19px;
+}
+
+.student-cbt-result-details span {
+    color: #777;
+    font-size: 12px;
+}
+
+.student-cbt-result-details strong {
+    font-size: 19px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+
+/* ACTION BUTTONS */
+
+.student-cbt-results-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.student-cbt-results-actions button {
+    min-height: 48px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+    .student-cbt-results-screen {
+        padding-top: 16px;
+    }
+
+    .student-cbt-overall-card {
+        padding: 26px 16px;
+    }
+
+    .student-cbt-subject-results-card {
+        padding: 19px 16px;
+    }
+
+    .student-cbt-result-details {
+        grid-template-columns: 1fr;
+    }
+
+    .student-cbt-result-details > div {
+        display: grid;
+        grid-template-columns: 25px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 15px;
+    }
+
+    .student-cbt-results-actions {
+        flex-direction: column;
+    }
+
+    .student-cbt-results-actions button {
+        width: 100%;
+    }
+
+}
+
+/* ==================================================
+   APLUS TUTORS
+   STUDENT CBT
+   ANSWER CORRECTIONS
+================================================== */
+
+
+/* ==================================================
+   CORRECTIONS SECTION
+================================================== */
+
+#studentCbtCorrections {
+    width: 100%;
+    margin-top: 32px;
+    padding: 24px;
+    border: 1px solid #e9e9e9;
+    border-radius: 22px;
+    background: #ffffff;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+#studentCbtCorrections > h3 {
+    margin: 0 0 8px;
+    color: #171717;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.student-cbt-corrections-description {
+    margin: 0 0 22px;
+    color: #777;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+
+/* ==================================================
+   CORRECTION FILTER
+================================================== */
+
+#studentCbtCorrectionFilter {
+    width: 100%;
+    max-width: 320px;
+    min-height: 46px;
+    margin-bottom: 24px;
+    padding: 10px 14px;
+
+    color: #222;
+    background: #ffffff;
+
+    border: 1px solid #d8dce2;
+    border-radius: 10px;
+
+    font-size: 14px;
+    outline: none;
+}
+
+#studentCbtCorrectionFilter:focus {
+    border-color: #b00020;
+
+    box-shadow:
+        0 0 0 3px rgba(176, 0, 32, 0.08);
+}
+
+
+/* ==================================================
+   CORRECTION LIST
+================================================== */
+
+#studentCbtCorrectionList {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+
+/* ==================================================
+   INDIVIDUAL CORRECTION CARD
+================================================== */
+
+.student-cbt-correction-card {
+    min-width: 0;
+    padding: 22px;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #9ca3af;
+
+    border-radius: 14px;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-card.correct {
+    border-left-color: #16a34a;
+}
+
+.student-cbt-correction-card.wrong {
+    border-left-color: #b00020;
+}
+
+.student-cbt-correction-card.unanswered {
+    border-left-color: #d97706;
+}
+
+
+/* ==================================================
+   QUESTION HEADER
+================================================== */
+
+.student-cbt-correction-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.student-cbt-correction-number {
+    color: #555;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.student-cbt-correction-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 6px 12px;
+
+    border-radius: 30px;
+
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.student-cbt-correction-status.correct {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.student-cbt-correction-status.wrong {
+    color: #b00020;
+    background: #fff1f3;
+}
+
+.student-cbt-correction-status.unanswered {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+
+/* ==================================================
+   SUBJECT LABEL
+================================================== */
+
+.student-cbt-correction-subject {
+    display: inline-block;
+
+    margin-bottom: 12px;
+    padding: 6px 10px;
+
+    color: #b00020;
+    background: #fff1f3;
+
+    border-radius: 7px;
+
+    font-size: 12px;
+    font-weight: 750;
+}
+
+
+/* ==================================================
+   QUESTION CONTENT
+================================================== */
+
+.student-cbt-correction-question {
+    margin-bottom: 20px;
+
+    color: #171717;
+
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.9;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-question p:last-child {
+    margin-bottom: 0;
+}
+
+.student-cbt-correction-question img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+
+/* ==================================================
+   ANSWER OPTIONS
+================================================== */
+
+.student-cbt-correction-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-bottom: 20px;
+}
+
+.student-cbt-correction-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    min-width: 0;
+    padding: 13px 14px;
+
+    color: #333;
+    background: #ffffff;
+
+    border: 1px solid #e0e3e7;
+    border-radius: 10px;
+
+    font-size: 14px;
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-option .option-key {
+    flex: 0 0 28px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 28px;
+
+    color: #555;
+    background: #f3f4f6;
+
+    border-radius: 7px;
+
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.student-cbt-correction-option.correct-answer {
+    color: #166534;
+    background: #f0fdf4;
+    border-color: #16a34a;
+}
+
+.student-cbt-correction-option.correct-answer .option-key {
+    color: #ffffff;
+    background: #16a34a;
+}
+
+.student-cbt-correction-option.student-wrong-answer {
+    color: #991b1b;
+    background: #fff1f2;
+    border-color: #b00020;
+}
+
+.student-cbt-correction-option.student-wrong-answer .option-key {
+    color: #ffffff;
+    background: #b00020;
+}
+
+
+/* ==================================================
+   STUDENT ANSWER AND CORRECT ANSWER
+================================================== */
+
+.student-cbt-answer-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    margin-top: 20px;
+}
+
+.student-cbt-answer-box {
+    min-width: 0;
+    padding: 15px;
+
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-answer-box span {
+    display: block;
+    margin-bottom: 8px;
+
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.student-cbt-answer-box strong {
+    display: block;
+
+    color: #222;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.student-cbt-answer-box.correct-answer {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.student-cbt-answer-box.correct-answer strong {
+    color: #166534;
+}
+
+.student-cbt-answer-box.wrong-answer {
+    background: #fff1f2;
+    border-color: #fecdd3;
+}
+
+.student-cbt-answer-box.wrong-answer strong {
+    color: #b00020;
+}
+
+
+/* ==================================================
+   EXPLANATION
+================================================== */
+
+.student-cbt-correction-explanation {
+    margin-top: 20px;
+    padding: 17px;
+
+    background: #f8f9fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.student-cbt-correction-explanation h5 {
+    margin: 0 0 10px;
+
+    color: #b00020;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.student-cbt-correction-explanation .explanation-content {
+    color: #444;
+
+    font-size: 14px;
+    line-height: 1.9;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-explanation p:last-child {
+    margin-bottom: 0;
+}
+
+
+/* ==================================================
+   MATHJAX AND IMAGES
+================================================== */
+
+.student-cbt-correction-question mjx-container,
+.student-cbt-correction-option mjx-container,
+.student-cbt-correction-explanation mjx-container {
+    max-width: 100%;
+}
+
+.student-cbt-correction-question img,
+.student-cbt-correction-option img,
+.student-cbt-correction-explanation img {
+    max-width: 100%;
+    height: auto;
+}
+
+
+/* ==================================================
+   EMPTY CORRECTIONS
+================================================== */
+
+.student-cbt-empty-corrections {
+    padding: 28px 18px;
+
+    color: #6b7280;
+    background: #f9fafb;
+
+    border: 1px dashed #d1d5db;
+    border-radius: 12px;
+
+    text-align: center;
+    line-height: 1.8;
+}
+
+
+/* ==================================================
+   RESULTS ACTION BUTTONS
+================================================== */
+
+.student-cbt-results-actions button {
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.student-cbt-results-actions button:hover {
+    transform: translateY(-1px);
+}
+
+
+/* ==================================================
+   MOBILE CORRECTIONS
+================================================== */
+
+@media (max-width: 600px) {
+
+    #studentCbtCorrections {
+        margin-top: 24px;
+        padding: 18px 14px;
+        border-radius: 15px;
+    }
+
+    #studentCbtCorrections > h3 {
+        font-size: 19px;
+    }
+
+    #studentCbtCorrectionFilter {
+        max-width: 100%;
+    }
+
+    .student-cbt-correction-card {
+        padding: 16px 12px;
+    }
+
+    .student-cbt-correction-question {
+        font-size: 14px;
+        line-height: 1.8;
+    }
+
+    .student-cbt-correction-option {
+        padding: 11px 10px;
+        font-size: 13px;
+    }
+
+    .student-cbt-answer-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .student-cbt-correction-explanation {
+        padding: 14px;
+    }
+}
+
+
+
+
+/* ==================================================
+   APLUS TUTORS
+   COLORFUL CBT ANSWER CORRECTIONS
+================================================== */
+
+/* ==================================================
+   CORRECTION CARD — DEFAULT
+================================================== */
+
+.student-cbt-correction-card {
+    position: relative;
+    padding: 22px;
+    overflow: hidden;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-left: 6px solid #9ca3af;
+    border-radius: 16px;
+
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.04);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.student-cbt-correction-card:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+
+/* ==================================================
+   CORRECT ANSWER — GREEN
+================================================== */
+
+.student-cbt-correction-card.correct {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-left: 6px solid #16a34a;
+}
+
+.student-cbt-correction-card.correct
+.student-cbt-correction-question {
+    color: #14532d;
+}
+
+.student-cbt-correction-card.correct
+.student-cbt-correction-status {
+    color: #ffffff;
+    background: #16a34a;
+}
+
+.student-cbt-correction-card.correct
+.student-cbt-correction-number {
+    color: #166534;
+}
+
+
+/* ==================================================
+   WRONG ANSWER — RED
+================================================== */
+
+.student-cbt-correction-card.wrong {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-left: 6px solid #dc143c;
+}
+
+.student-cbt-correction-card.wrong
+.student-cbt-correction-question {
+    color: #881337;
+}
+
+.student-cbt-correction-card.wrong
+.student-cbt-correction-status {
+    color: #ffffff;
+    background: #dc143c;
+}
+
+.student-cbt-correction-card.wrong
+.student-cbt-correction-number {
+    color: #9f1239;
+}
+
+
+/* ==================================================
+   UNANSWERED — AMBER
+================================================== */
+
+.student-cbt-correction-card.unanswered {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 6px solid #d97706;
+}
+
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-question {
+    color: #78350f;
+}
+
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-status {
+    color: #ffffff;
+    background: #d97706;
+}
+
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-number {
+    color: #92400e;
+}
+
+
+/* ==================================================
+   QUESTION HEADER
+================================================== */
+
+.student-cbt-correction-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.student-cbt-correction-number {
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.student-cbt-correction-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 7px 13px;
+
+    border-radius: 30px;
+
+    font-size: 12px;
+    font-weight: 800;
+}
+
+
+/* ==================================================
+   SUBJECT LABEL
+================================================== */
+
+.student-cbt-correction-subject {
+    display: inline-block;
+
+    margin-bottom: 14px;
+    padding: 6px 11px;
+
+    color: #ffffff;
+    background: #b00020;
+
+    border-radius: 7px;
+
+    font-size: 12px;
+    font-weight: 800;
+}
+
+
+/* ==================================================
+   QUESTION TEXT
+================================================== */
+
+.student-cbt-correction-question {
+    margin-bottom: 20px;
+
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.9;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-question p:last-child {
+    margin-bottom: 0;
+}
+
+
+/* ==================================================
+   ANSWER OPTIONS — DEFAULT
+================================================== */
+
+.student-cbt-correction-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.student-cbt-correction-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 13px 14px;
+
+    color: #374151;
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+
+    font-size: 14px;
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+
+/* OPTION LETTER */
+
+.student-cbt-correction-option .option-key {
+    flex: 0 0 30px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 30px;
+
+    color: #4b5563;
+    background: #f3f4f6;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+
+    font-size: 12px;
+    font-weight: 900;
+}
+
+
+/* ==================================================
+   CORRECT OPTION — GREEN
+================================================== */
+
+.student-cbt-correction-option.correct-answer {
+    color: #14532d;
+    background: #dcfce7;
+    border: 1px solid #22c55e;
+}
+
+.student-cbt-correction-option.correct-answer
+.option-key {
+    color: #ffffff;
+    background: #15803d;
+    border-color: #15803d;
+}
+
+
+/* ==================================================
+   STUDENT'S WRONG OPTION — RED
+================================================== */
+
+.student-cbt-correction-option.student-wrong-answer {
+    color: #881337;
+    background: #ffe4e6;
+    border: 1px solid #f43f5e;
+}
+
+.student-cbt-correction-option.student-wrong-answer
+.option-key {
+    color: #ffffff;
+    background: #dc143c;
+    border-color: #dc143c;
+}
+
+
+/* ==================================================
+   ANSWER SUMMARY
+================================================== */
+
+.student-cbt-answer-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.student-cbt-answer-box {
+    min-width: 0;
+    padding: 16px;
+
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-answer-box span {
+    display: block;
+    margin-bottom: 9px;
+
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.student-cbt-answer-box strong {
+    display: block;
+
+    color: #1f2937;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+
+/* CORRECT ANSWER BOX */
+
+.student-cbt-answer-box.correct-answer {
+    background: #dcfce7;
+    border-color: #86efac;
+}
+
+.student-cbt-answer-box.correct-answer span,
+.student-cbt-answer-box.correct-answer strong {
+    color: #166534;
+}
+
+
+/* WRONG ANSWER BOX */
+
+.student-cbt-answer-box.wrong-answer {
+    background: #ffe4e6;
+    border-color: #fda4af;
+}
+
+.student-cbt-answer-box.wrong-answer span,
+.student-cbt-answer-box.wrong-answer strong {
+    color: #9f1239;
+}
+
+
+/* ==================================================
+   EXPLANATION BOX
+================================================== */
+
+.student-cbt-correction-explanation {
+    margin-top: 20px;
+    padding: 18px;
+
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 5px solid #3b82f6;
+    border-radius: 12px;
+}
+
+.student-cbt-correction-explanation h5 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin: 0 0 10px;
+
+    color: #1d4ed8;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.student-cbt-correction-explanation .explanation-content {
+    color: #1e3a8a;
+    font-size: 14px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-explanation p:last-child {
+    margin-bottom: 0;
+}
+
+
+/* ==================================================
+   MATHJAX AND IMAGES
+================================================== */
+
+.student-cbt-correction-question mjx-container,
+.student-cbt-correction-option mjx-container,
+.student-cbt-correction-explanation mjx-container {
+    max-width: 100%;
+}
+
+.student-cbt-correction-question img,
+.student-cbt-correction-option img,
+.student-cbt-correction-explanation img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+
+/* ==================================================
+   CORRECTION FILTER
+================================================== */
+
+#studentCbtCorrectionFilter {
+    width: 100%;
+    max-width: 320px;
+    min-height: 46px;
+    margin-bottom: 24px;
+    padding: 10px 14px;
+
+    color: #222222;
+    background: #ffffff;
+
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+
+    font-size: 14px;
+}
+
+#studentCbtCorrectionFilter:focus {
+    border-color: #b00020;
+    outline: none;
+
+    box-shadow: 0 0 0 3px rgba(176, 0, 32, 0.1);
+}
+
+
+/* ==================================================
+   MOBILE
+================================================== */
+
+@media (max-width: 600px) {
+
+    .student-cbt-correction-card {
+        padding: 16px 12px;
+        border-radius: 13px;
+    }
+
+    .student-cbt-correction-question {
+        font-size: 14px;
+    }
+
+    .student-cbt-correction-option {
+        padding: 11px 10px;
+        font-size: 13px;
+    }
+
+    .student-cbt-answer-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .student-cbt-correction-explanation {
+        padding: 14px;
+    }
+
+}
+
+
+
+
+/* ==================================================
+   APLUS CBT QUESTION NAVIGATION PALETTE
+================================================== */
+
+.student-cbt-question-palette {
+    width: 100%;
+    margin: 20px 0;
+    padding: 18px;
+
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+
+    box-sizing: border-box;
+}
+
+.student-cbt-palette-heading {
+    margin: 0 0 14px;
+
+    color: #111111;
+
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.student-cbt-palette-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+
+    gap: 12px;
+
+    margin-bottom: 16px;
+
+    color: #4b5563;
+
+    font-size: 0.78rem;
+}
+
+.student-cbt-palette-legend span {
+    display: inline-flex;
+    align-items: center;
+
+    gap: 6px;
+}
+
+.palette-dot {
+    display: inline-block;
+
+    width: 10px;
+    height: 10px;
+
+    border-radius: 50%;
+}
+
+.palette-current {
+    background: #dc143c;
+}
+
+.palette-answered {
+    background: #15803d;
+}
+
+.palette-unanswered {
+    background: #d1d5db;
+}
+
+.student-cbt-question-palette-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(42px, 1fr));
+
+    gap: 8px;
+}
+
+.student-cbt-palette-question {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+    min-height: 42px;
+
+    padding: 8px;
+
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+
+    font-size: 0.85rem;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.student-cbt-palette-question:hover {
+    transform: translateY(-1px);
+}
+
+.student-cbt-palette-question.is-current {
+    color: #ffffff;
+
+    background: #dc143c;
+    border-color: #dc143c;
+
+    box-shadow:
+        0 0 0 3px rgba(220, 20, 60, 0.14);
+}
+
+.student-cbt-palette-question.is-answered {
+    color: #ffffff;
+
+    background: #15803d;
+    border-color: #15803d;
+}
+
+.student-cbt-palette-question.is-unanswered {
+    color: #374151;
+
+    background: #f3f4f6;
+    border-color: #d1d5db;
+}
+
+.student-cbt-palette-question:focus-visible {
+    outline: 3px solid rgba(220, 20, 60, 0.35);
+    outline-offset: 2px;
+}
+
+@media (max-width: 576px) {
+
+    .student-cbt-question-palette {
+        padding: 13px;
+    }
+
+    .student-cbt-palette-legend {
+        gap: 9px;
+        font-size: 0.7rem;
+    }
+
+    .student-cbt-question-palette-grid {
+        grid-template-columns:
+            repeat(auto-fill, minmax(35px, 1fr));
+
+        gap: 6px;
+    }
+
+    .student-cbt-palette-question {
+        min-height: 37px;
+        padding: 6px;
+
+        font-size: 0.78rem;
+    }
+
+}
+
+
+/* ==================================================
+   CBT RESULTS LOADING OVERLAY
+================================================== */
+
+.student-cbt-results-loading {
+    position: fixed;
+    inset: 0;
+
+    z-index: 1000000;
+
+    display: none;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    background: rgba(5, 5, 5, 0.78);
+
+    box-sizing: border-box;
+}
+
+.student-cbt-results-loading.is-visible {
+    display: flex;
+}
+
+.student-cbt-results-loading-card {
+    width: 100%;
+    max-width: 420px;
+
+    padding: 32px 24px;
+
+    text-align: center;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+
+    box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.25);
+}
+
+.student-cbt-results-spinner {
+    width: 52px;
+    height: 52px;
+
+    margin: 0 auto 22px;
+
+    border: 5px solid #f3d5dc;
+    border-top-color: #dc143c;
+
+    border-radius: 50%;
+
+    animation:
+        studentCbtSpinnerRotation 0.8s linear infinite;
+}
+
+.student-cbt-results-loading-card h3 {
+    margin: 0 0 12px;
+
+    color: #111111;
+
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.student-cbt-results-loading-card p {
+    margin: 0 0 14px;
+
+    color: #4b5563;
+
+    font-size: 0.92rem;
+    line-height: 1.7;
+}
+
+.student-cbt-results-loading-card span {
+    color: #dc143c;
+
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+@keyframes studentCbtSpinnerRotation {
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .student-cbt-results-loading-card {
+        padding: 27px 19px;
+    }
+
+    .student-cbt-results-loading-card h3 {
+        font-size: 1.05rem;
+    }
+
+    .student-cbt-results-loading-card p {
+        font-size: 0.86rem;
+    }
+
+}
+
+
+/* ==================================================
+   SUBJECT-SPECIFIC CBT QUESTION NAVIGATION
+================================================== */
+
+#studentCbtQuestionPalette {
+    display: block;
+
+    width: 100%;
+
+    margin-top: 22px;
+    margin-bottom: 20px;
+
+    clear: both;
+}
+
+#studentCbtQuestionPaletteGrid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(42px, 1fr));
+
+    gap: 8px;
+}
+
+.student-cbt-palette-question {
+    min-width: 0;
+}
+
+/* Mobile layout */
+
+@media (max-width: 576px) {
+
+    #studentCbtQuestionPalette {
+        margin-top: 18px;
+        padding: 13px;
+    }
+
+    #studentCbtQuestionPaletteGrid {
+        grid-template-columns:
+            repeat(auto-fill, minmax(35px, 1fr));
+
+        gap: 6px;
+    }
+
+}
+
+
+/* =========================================================
+   APLUS TUTORS
+   STUDENT CBT — BATCH 1 VISUAL ENHANCEMENTS
+   Exam Screen + Results Screen
+   Add this section at the END of student-cbt.css
+   Existing functionality preserved
+========================================================= */
+
+
+/* =========================================================
+   1. EXAM SCREEN FOUNDATION
+========================================================= */
+
+.student-cbt-page {
+    color: #171717;
+    -webkit-font-smoothing: antialiased;
+}
+
+.student-cbt-page button {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.student-cbt-page button:focus-visible,
+.student-cbt-page a:focus-visible {
+    outline: 3px solid rgba(176, 0, 32, 0.35);
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   2. SUBJECT TABS
+========================================================= */
+
+.student-cbt-subjects {
+    gap: 9px;
+    padding: 5px;
+    border: 1px solid #eeeeef;
+    border-radius: 15px;
+    background: #f7f7f8;
+}
+
+.student-cbt-subject-tab {
+    position: relative;
+    border-radius: 11px;
+    transition:
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.student-cbt-subject-tab:not(.active):hover {
+    border-color: #f0c5ce;
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+.student-cbt-subject-tab.active {
+    box-shadow:
+        0 4px 12px rgba(176, 0, 32, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+
+/* =========================================================
+   3. QUESTION CARD
+========================================================= */
+
+.student-cbt-question-card {
+    position: relative;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+    background: #ffffff;
+
+    box-shadow:
+        0 3px 8px rgba(17, 24, 39, 0.025),
+        0 12px 32px rgba(17, 24, 39, 0.045);
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+
+/* =========================================================
+   4. QUESTION HEADER
+========================================================= */
+
+.student-cbt-question-header {
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.student-cbt-question-number {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 7px 12px;
+
+    color: #8f001b;
+    background: #fff0f3;
+
+    border: 1px solid #ffd8e0;
+    border-radius: 9px;
+
+    font-size: 0.82rem;
+    font-weight: 850;
+    letter-spacing: 0.01em;
+}
+
+.student-cbt-question-progress {
+    padding: 6px 10px;
+    border: 1px solid #eeeeef;
+    border-radius: 8px;
+    background: #fafafa;
+
+    color: #626262;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   5. QUESTION PROGRESS BAR
+========================================================= */
+
+.student-cbt-progress {
+    height: 8px;
+    margin-bottom: 27px;
+
+    background: #eeeeef;
+    border-radius: 99px;
+
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.035);
+}
+
+#studentCbtProgressBar {
+    position: relative;
+    overflow: hidden;
+
+    background: linear-gradient(
+        90deg,
+        #a80020 0%,
+        #dc143c 100%
+    );
+
+    box-shadow: 0 1px 5px rgba(176, 0, 32, 0.16);
+}
+
+
+/* =========================================================
+   6. QUESTION TEXT
+========================================================= */
+
+#studentCbtQuestionText {
+    margin-bottom: 27px;
+
+    color: #202124;
+    font-size: clamp(1rem, 1.5vw, 1.08rem);
+    font-weight: 600;
+    line-height: 1.9;
+
+    overflow-wrap: anywhere;
+}
+
+#studentCbtQuestionText p {
+    margin-bottom: 15px;
+}
+
+#studentCbtQuestionText img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 16px auto;
+
+    border-radius: 10px;
+}
+
+#studentCbtQuestionText table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+#studentCbtQuestionText pre {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 14px;
+    border-radius: 10px;
+    background: #f7f7f8;
+}
+
+
+/* =========================================================
+   7. ANSWER OPTIONS
+========================================================= */
+
+#studentCbtOptions {
+    gap: 12px;
+}
+
+.student-cbt-option label {
+    position: relative;
+    min-height: 58px;
+    align-items: center;
+
+    padding: 14px 17px;
+
+    border: 1px solid #e1e4e8;
+    border-radius: 13px;
+
+    background: #ffffff;
+    color: #303238;
+
+    font-size: 0.92rem;
+    line-height: 1.75;
+
+    box-shadow: 0 2px 5px rgba(17, 24, 39, 0.018);
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.student-cbt-option label:hover {
+    border-color: #d6a1ad;
+    background: #fffafb;
+
+    box-shadow: 0 4px 12px rgba(176, 0, 32, 0.045);
+}
+
+.student-cbt-option input:checked + label {
+    border-color: #b00020;
+    background: #fff5f7;
+
+    box-shadow:
+        0 0 0 1px rgba(176, 0, 32, 0.06),
+        0 5px 15px rgba(176, 0, 32, 0.075);
+}
+
+.student-cbt-option-key {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+
+    border: 1px solid #dfe2e6;
+    border-radius: 9px;
+
+    background: #f7f8fa;
+    color: #555b64;
+
+    font-size: 0.78rem;
+    font-weight: 850;
+
+    transition:
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.student-cbt-option input:checked + label
+.student-cbt-option-key {
+    border-color: #b00020;
+    background: #b00020;
+    color: #ffffff;
+}
+
+/* Keyboard users can identify the focused answer option. */
+
+.student-cbt-option input:focus-visible + label {
+    outline: 3px solid rgba(176, 0, 32, 0.25);
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   8. EXAM NAVIGATION BUTTONS
+========================================================= */
+
+.student-cbt-navigation {
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 22px;
+
+    border-top: 1px solid #eeeeef;
+}
+
+.student-cbt-navigation button {
+    min-height: 46px;
+    padding: 11px 19px;
+
+    border-radius: 11px;
+
+    font-size: 0.85rem;
+    font-weight: 750;
+    letter-spacing: 0.005em;
+
+    transition:
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.student-cbt-navigation button:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.student-cbt-navigation button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.student-cbt-navigation button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+
+/* =========================================================
+   9. EXAM TIMER
+========================================================= */
+
+.student-cbt-timer {
+    position: relative;
+    overflow: hidden;
+
+    padding: 17px 21px;
+
+    border: 1px solid #303030;
+    border-radius: 15px;
+
+    background:
+        linear-gradient(125deg, #171717 0%, #090909 100%);
+
+    box-shadow:
+        0 5px 16px rgba(0, 0, 0, 0.09),
+        inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.student-cbt-timer-label {
+    color: #e5e5e5;
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.student-cbt-timer-value {
+    color: #ffffff;
+    font-size: clamp(21px, 3vw, 27px);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1.5px;
+}
+
+.student-cbt-timer-warning {
+    border-color: #b7791f;
+    background:
+        linear-gradient(125deg, #21190a 0%, #11100b 100%);
+}
+
+.student-cbt-timer-critical {
+    border-color: #dc143c;
+    background:
+        linear-gradient(125deg, #300713 0%, #14070a 100%);
+
+    box-shadow:
+        0 5px 18px rgba(220, 20, 60, 0.13),
+        inset 0 0 0 1px rgba(220, 20, 60, 0.08);
+}
+
+
+
+
+
+/* =========================================================
+   20. REDUCED MOTION ACCESSIBILITY
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .student-cbt-page *,
+    .student-cbt-results-screen *,
+    .student-cbt-question-card,
+    .student-cbt-option label,
+    .student-cbt-navigation button,
+    .student-cbt-results-actions button {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+}
+
+
+/* ==================================================
+   STUDENT CBT — MATHJAX RESPONSIVE SUPPORT
+================================================== */
+
+/* Prevent mathematical expressions from overflowing. */
+
+#studentCbtQuestionText mjx-container,
+#studentCbtOptions mjx-container,
+.student-cbt-correction-question mjx-container,
+.student-cbt-correction-option mjx-container,
+.student-cbt-correction-explanation mjx-container {
+    max-width: 100%;
+}
+
+/* Keep displayed equations within the available width. */
+
+#studentCbtQuestionText mjx-container[display="true"],
+#studentCbtOptions mjx-container[display="true"],
+.student-cbt-correction-question mjx-container[display="true"],
+.student-cbt-correction-option mjx-container[display="true"],
+.student-cbt-correction-explanation mjx-container[display="true"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+/* Ensure question content does not expand the question card. */
+
+#studentCbtQuestionText,
+#studentCbtOptions,
+.student-cbt-correction-question,
+.student-cbt-correction-option,
+.student-cbt-correction-explanation {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+
+
+/* =========================================================
+   APLUS TUTORS CBT
+   RESULTS AND CORRECTIONS ENHANCEMENT
+   ADD THIS AT THE BOTTOM OF student-cbt.css
+========================================================= */
+
+
+/* =========================================================
+   1. RESULTS SCREEN
+========================================================= */
+
+#studentCbtResultsScreen,
+.student-cbt-results-screen {
+    color: #1f2937;
+}
+
+#studentCbtResultsScreen {
+    padding-bottom: 35px;
+}
+
+
+/* =========================================================
+   2. OVERALL SCORE CARD
+========================================================= */
+
+.student-cbt-overall-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    padding: 38px 26px 30px;
+
+    background:
+        radial-gradient(
+            circle at top right,
+            rgba(220, 20, 60, 0.09),
+            transparent 38%
+        ),
+        linear-gradient(
+            145deg,
+            #ffffff 0%,
+            #fff8fa 100%
+        );
+
+    border: 1px solid #f3cbd4;
+    border-radius: 24px;
+
+    box-shadow:
+        0 12px 35px rgba(100, 0, 25, 0.07),
+        0 2px 8px rgba(0, 0, 0, 0.025);
+
+    transition:
+        box-shadow 0.25s ease,
+        transform 0.25s ease;
+}
+
+.student-cbt-overall-card::before {
+    content: "";
+
+    position: absolute;
+    z-index: -1;
+
+    top: 0;
+    left: 0;
+    right: 0;
+
+    height: 6px;
+
+    background: linear-gradient(
+        90deg,
+        #dc143c,
+        #f97316,
+        #eab308
+    );
+}
+
+.student-cbt-overall-card:hover {
+    box-shadow:
+        0 16px 42px rgba(100, 0, 25, 0.11),
+        0 4px 12px rgba(0, 0, 0, 0.035);
+}
+
+.student-cbt-results-label {
+    display: inline-block;
+
+    padding: 7px 13px;
+    margin-bottom: 8px;
+
+    color: #9f1239;
+    background: #ffe4e9;
+
+    border: 1px solid #fecdd6;
+    border-radius: 30px;
+
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.student-cbt-overall-percentage {
+    display: block;
+
+    margin: 12px 0;
+
+    color: #b00020;
+
+    font-size: clamp(52px, 9vw, 82px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -3px;
+
+    text-shadow: 0 3px 15px rgba(176, 0, 32, 0.08);
+}
+
+.student-cbt-overall-card > p {
+    max-width: 560px;
+
+    margin: 0 auto 28px;
+
+    color: #64748b;
+
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+
+/* =========================================================
+   3. OVERALL STATISTICS
+========================================================= */
+
+.student-cbt-overall-stats {
+    gap: 14px;
+
+    padding-top: 24px;
+    border-top: 1px solid #f0dce1;
+}
+
+.student-cbt-overall-stats > div {
+    position: relative;
+
+    min-width: 0;
+    padding: 17px 10px;
+
+    background: rgba(255, 255, 255, 0.9);
+
+    border: 1px solid #f1e5e9;
+    border-radius: 15px;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.025);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.student-cbt-overall-stats > div:hover {
+    transform: translateY(-3px);
+
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.student-cbt-overall-stats strong {
+    color: #1f2937;
+
+    font-size: clamp(21px, 4vw, 29px);
+    font-weight: 900;
+}
+
+.student-cbt-overall-stats span {
+    color: #64748b;
+
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   4. SUBJECT PERFORMANCE SECTION
+========================================================= */
+
+.student-cbt-subject-results-card {
+    padding: 27px;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 22px;
+
+    box-shadow: 0 8px 25px rgba(15, 23, 42, 0.045);
+}
+
+.student-cbt-results-section-heading {
+    padding-bottom: 17px;
+    margin-bottom: 10px;
+
+    border-bottom: 1px solid #f0f1f4;
+}
+
+.student-cbt-results-section-heading h3 {
+    color: #111827;
+
+    font-size: clamp(19px, 3vw, 23px);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+}
+
+.student-cbt-results-section-heading > i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 48px;
+    height: 48px;
+
+    flex-shrink: 0;
+
+    color: #ffffff;
+
+    background: linear-gradient(
+        135deg,
+        #dc143c,
+        #a80f2e
+    );
+
+    border-radius: 15px;
+
+    box-shadow: 0 6px 15px rgba(220, 20, 60, 0.2);
+}
+
+
+/* Individual subject cards */
+
+.student-cbt-subject-result {
+    position: relative;
+
+    padding: 22px 18px;
+    margin: 15px 0;
+
+    background: linear-gradient(
+        120deg,
+        #fafbff,
+        #ffffff
+    );
+
+    border: 1px solid #e8ebf2;
+    border-left: 5px solid #64748b;
+    border-radius: 16px;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.student-cbt-subject-result:hover {
+    transform: translateY(-2px);
+
+    border-color: #d7dce7;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.055);
+}
+
+.student-cbt-subject-result:last-child {
+    padding-bottom: 22px;
+}
+
+
+/* Subject title */
+
+.student-cbt-subject-result-name {
+    color: #1f2937;
+
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1.5;
+}
+
+.student-cbt-subject-result-count {
+    display: inline-block;
+
+    margin-top: 4px;
+
+    color: #64748b;
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+/* Subject percentage */
+
+.student-cbt-subject-result-percentage {
+    padding: 6px 11px;
+
+    color: #9f1239;
+    background: #ffe4e9;
+
+    border: 1px solid #fecdd6;
+    border-radius: 10px;
+
+    font-size: 21px;
+    font-weight: 900;
+}
+
+
+/* Subject progress bar */
+
+.student-cbt-subject-result-track {
+    height: 12px;
+
+    margin-top: 16px;
+
+    background: #e9edf3;
+    border: 1px solid #e2e8f0;
+    border-radius: 30px;
+}
+
+.student-cbt-subject-result-fill {
+    min-width: 0;
+
+    background: linear-gradient(
+        90deg,
+        #dc143c,
+        #fb7185
+    );
+
+    border-radius: inherit;
+
+    box-shadow: 0 2px 7px rgba(220, 20, 60, 0.18);
+}
+
+
+/* Subject performance details */
+
+.student-cbt-subject-result-meta {
+    margin-top: 12px;
+
+    color: #64748b;
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   5. EXAM DETAILS CARDS
+========================================================= */
+
+.student-cbt-result-details {
+    gap: 15px;
+}
+
+.student-cbt-result-details > div {
+    position: relative;
+
+    min-width: 0;
+    padding: 22px 19px;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 17px;
+
+    box-shadow: 0 5px 18px rgba(15, 23, 42, 0.035);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.student-cbt-result-details > div:hover {
+    transform: translateY(-3px);
+
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
+}
+
+.student-cbt-result-details i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 43px;
+    height: 43px;
+
+    color: #b00020;
+    background: #ffe7ed;
+
+    border-radius: 13px;
+
+    font-size: 19px;
+}
+
+.student-cbt-result-details span {
+    color: #64748b;
+
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.student-cbt-result-details strong {
+    color: #111827;
+
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   6. RESULTS ACTION BUTTONS
+========================================================= */
+
+.student-cbt-results-actions {
+    align-items: center;
+    gap: 12px;
+
+    margin-top: 25px;
+}
+
+.student-cbt-results-actions button {
+    min-height: 48px;
+    padding: 13px 20px;
+
+    border-radius: 13px;
+
+    font-size: 14px;
+    font-weight: 800;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        filter 0.2s ease;
+}
+
+.student-cbt-results-actions button:hover {
+    transform: translateY(-2px);
+
+    filter: brightness(0.97);
+
+    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.1);
+}
+
+.student-cbt-results-actions button:active {
+    transform: translateY(0);
+}
+
+.student-cbt-results-actions button:focus-visible {
+    outline: 3px solid rgba(220, 20, 60, 0.25);
+    outline-offset: 3px;
+}
+
+
+/* =========================================================
+   7. CORRECTIONS SECTION CONTAINER
+========================================================= */
+
+#studentCbtCorrections {
+    padding: 28px;
+
+    background: linear-gradient(
+        145deg,
+        #ffffff,
+        #fafbff
+    );
+
+    border: 1px solid #e5e7eb;
+    border-radius: 22px;
+
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.045);
+}
+
+#studentCbtCorrections > h3,
+.student-cbt-corrections-heading {
+    color: #111827;
+
+    font-size: clamp(20px, 3vw, 25px);
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    line-height: 1.4;
+}
+
+
+/* Correction filter */
+
+#studentCbtCorrectionFilter {
+    min-height: 45px;
+    max-width: 100%;
+
+    padding: 10px 14px;
+
+    color: #334155;
+    background-color: #ffffff;
+
+    border: 1px solid #dbe1ea;
+    border-radius: 12px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    outline: none;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+#studentCbtCorrectionFilter:focus {
+    border-color: #dc143c;
+
+    box-shadow: 0 0 0 4px rgba(220, 20, 60, 0.09);
+}
+
+
+/* =========================================================
+   8. QUESTION CORRECTION CARDS
+========================================================= */
+
+#studentCbtCorrectionList {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+
+    min-width: 0;
+}
+
+.student-cbt-correction-card {
+    position: relative;
+
+    min-width: 0;
+
+    padding: clamp(18px, 3vw, 28px);
+
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+    border-left: 6px solid #94a3b8;
+    border-radius: 19px;
+
+    box-shadow: 0 7px 22px rgba(15, 23, 42, 0.045);
+
+    overflow-wrap: anywhere;
+
+    transition:
+        transform 0.22s ease,
+        box-shadow 0.22s ease;
+}
+
+.student-cbt-correction-card::before {
+    content: "";
+
+    position: absolute;
+
+    top: 0;
+    right: 0;
+
+    width: 90px;
+    height: 5px;
+
+    background: #cbd5e1;
+
+    border-bottom-left-radius: 10px;
+}
+
+.student-cbt-correction-card:hover {
+    transform: translateY(-3px);
+
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.085);
+}
+
+
+/* =========================================================
+   9. CORRECT QUESTION — GREEN
+========================================================= */
+
+.student-cbt-correction-card.correct {
+    background: linear-gradient(
+        135deg,
+        #f0fdf4 0%,
+        #ffffff 75%
+    );
+
+    border-color: #bbf7d0;
+    border-left: 6px solid #16a34a;
+}
+
+.student-cbt-correction-card.correct::before {
+    background: linear-gradient(
+        90deg,
+        #16a34a,
+        #86efac
+    );
+}
+
+.student-cbt-correction-card.correct
+.student-cbt-correction-number {
+    color: #166534;
+}
+
+.student-cbt-correction-card.correct
+.student-cbt-correction-question {
+    color: #14532d;
+}
+
+.student-cbt-correction-card.correct
+.student-cbt-correction-status,
+.student-cbt-correction-card.correct
+.student-cbt-correction-badge {
+    color: #166534;
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+}
+
+
+/* =========================================================
+   10. WRONG QUESTION — RED
+========================================================= */
+
+.student-cbt-correction-card.wrong {
+    background: linear-gradient(
+        135deg,
+        #fff1f3 0%,
+        #ffffff 75%
+    );
+
+    border-color: #fecdd3;
+    border-left: 6px solid #dc143c;
+}
+
+.student-cbt-correction-card.wrong::before {
+    background: linear-gradient(
+        90deg,
+        #dc143c,
+        #fb7185
+    );
+}
+
+.student-cbt-correction-card.wrong
+.student-cbt-correction-number {
+    color: #9f1239;
+}
+
+.student-cbt-correction-card.wrong
+.student-cbt-correction-question {
+    color: #881337;
+}
+
+.student-cbt-correction-card.wrong
+.student-cbt-correction-status,
+.student-cbt-correction-card.wrong
+.student-cbt-correction-badge {
+    color: #9f1239;
+    background: #ffe4e9;
+    border: 1px solid #fecdd3;
+}
+
+
+/* =========================================================
+   11. UNANSWERED QUESTION — AMBER
+========================================================= */
+
+.student-cbt-correction-card.unanswered {
+    background: linear-gradient(
+        135deg,
+        #fffbeb 0%,
+        #ffffff 75%
+    );
+
+    border-color: #fde68a;
+    border-left: 6px solid #d97706;
+}
+
+.student-cbt-correction-card.unanswered::before {
+    background: linear-gradient(
+        90deg,
+        #d97706,
+        #fcd34d
+    );
+}
+
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-number {
+    color: #92400e;
+}
+
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-question {
+    color: #78350f;
+}
+
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-status,
+.student-cbt-correction-card.unanswered
+.student-cbt-correction-badge {
+    color: #92400e;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+}
+
+
+/* =========================================================
+   12. QUESTION NUMBER AND STATUS HEADER
+========================================================= */
+
+.student-cbt-correction-top,
+.student-cbt-correction-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+    margin-bottom: 20px;
+}
+
+.student-cbt-correction-number {
+    display: inline-flex;
+    align-items: center;
+
+    min-height: 35px;
+    padding: 7px 12px;
+
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.student-cbt-correction-status,
+.student-cbt-correction-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 34px;
+    padding: 7px 12px;
+
+    border-radius: 30px;
+
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1.4;
+}
+
+
+/* =========================================================
+   13. SUBJECT LABEL ON EACH QUESTION
+========================================================= */
+
+.student-cbt-correction-subject {
+    display: inline-flex;
+    align-items: center;
+
+    gap: 7px;
+
+    max-width: 100%;
+    padding: 7px 12px;
+    margin-bottom: 13px;
+
+    color: #4338ca;
+    background: #eef2ff;
+
+    border: 1px solid #c7d2fe;
+    border-radius: 9px;
+
+    font-size: 12px;
+    font-weight: 800;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   14. QUESTION TEXT PANEL
+========================================================= */
+
+.student-cbt-correction-question {
+    min-width: 0;
+
+    padding: 18px;
+
+    color: #1f2937;
+    background: rgba(255, 255, 255, 0.85);
+
+    border: 1px solid #e5e7eb;
+    border-radius: 13px;
+
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.95;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-question p {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.student-cbt-correction-question p:last-child {
+    margin-bottom: 0;
+}
+
+.student-cbt-correction-question img {
+    display: block;
+
+    max-width: 100%;
+    height: auto;
+
+    border-radius: 10px;
+}
+
+
+/* =========================================================
+   15. ANSWER OPTIONS
+========================================================= */
+
+.student-cbt-correction-options {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+
+    margin-top: 19px;
+    margin-bottom: 22px;
+}
+
+.student-cbt-correction-option {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 12px;
+
+    min-width: 0;
+    padding: 14px;
+
+    color: #334155;
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+
+    font-size: 14px;
+    line-height: 1.85;
+
+    overflow-wrap: anywhere;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease;
+}
+
+
+/* Option letter */
+
+.student-cbt-correction-option .option-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 31px;
+
+    min-height: 31px;
+
+    color: #475569;
+    background: #f1f5f9;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+
+    font-size: 12px;
+    font-weight: 900;
+}
+
+
+/* Correct answer option */
+
+.student-cbt-correction-option.correct-answer {
+    color: #166534;
+    background: #f0fdf4;
+
+    border: 1px solid #86efac;
+    box-shadow: inset 3px 0 0 #16a34a;
+}
+
+.student-cbt-correction-option.correct-answer .option-key {
+    color: #ffffff;
+    background: #16a34a;
+    border-color: #16a34a;
+}
+
+
+/* Student's incorrect option */
+
+.student-cbt-correction-option.student-wrong-answer {
+    color: #9f1239;
+    background: #fff1f3;
+
+    border: 1px solid #fda4af;
+    box-shadow: inset 3px 0 0 #dc143c;
+}
+
+.student-cbt-correction-option.student-wrong-answer .option-key {
+    color: #ffffff;
+    background: #dc143c;
+    border-color: #dc143c;
+}
+
+
+/* =========================================================
+   16. STUDENT ANSWER VS CORRECT ANSWER
+========================================================= */
+
+.student-cbt-answer-summary {
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 14px;
+
+    margin-top: 22px;
+}
+
+.student-cbt-answer-box {
+    position: relative;
+
+    min-width: 0;
+    padding: 19px;
+
+    background: #f8fafc;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-answer-box span {
+    display: block;
+
+    margin-bottom: 10px;
+
+    color: #64748b;
+
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.student-cbt-answer-box strong {
+    display: block;
+
+    color: #1f2937;
+
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.8;
+}
+
+
+/* Correct answer summary */
+
+.student-cbt-answer-box.correct-answer {
+    background: linear-gradient(
+        135deg,
+        #dcfce7,
+        #f7fff9
+    );
+
+    border-color: #86efac;
+    border-left: 5px solid #16a34a;
+}
+
+.student-cbt-answer-box.correct-answer span {
+    color: #166534;
+}
+
+.student-cbt-answer-box.correct-answer strong {
+    color: #166534;
+}
+
+
+/* Incorrect student answer summary */
+
+.student-cbt-answer-box.wrong-answer {
+    background: linear-gradient(
+        135deg,
+        #ffe4e9,
+        #fff8f9
+    );
+
+    border-color: #fda4af;
+    border-left: 5px solid #dc143c;
+}
+
+.student-cbt-answer-box.wrong-answer span {
+    color: #9f1239;
+}
+
+.student-cbt-answer-box.wrong-answer strong {
+    color: #9f1239;
+}
+
+
+/* =========================================================
+   17. EXPLANATION CARD
+========================================================= */
+
+.student-cbt-correction-explanation {
+    position: relative;
+
+    margin-top: 22px;
+    padding: 21px;
+
+    color: #1e3a8a;
+
+    background: linear-gradient(
+        135deg,
+        #eff6ff 0%,
+        #f8fbff 100%
+    );
+
+    border: 1px solid #bfdbfe;
+    border-left: 5px solid #3b82f6;
+    border-radius: 15px;
+
+    box-shadow: 0 4px 13px rgba(59, 130, 246, 0.055);
+}
+
+.student-cbt-correction-explanation h5 {
+    display: flex;
+    align-items: center;
+
+    gap: 9px;
+
+    margin: 0 0 13px;
+
+    color: #1d4ed8;
+
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1.6;
+}
+
+.student-cbt-correction-explanation .explanation-content {
+    color: #1e3a8a;
+
+    font-size: 14px;
+    line-height: 1.95;
+
+    overflow-wrap: anywhere;
+}
+
+.student-cbt-correction-explanation p {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.student-cbt-correction-explanation p:last-child {
+    margin-bottom: 0;
+}
+
+
+/* =========================================================
+   18. MATHJAX AND IMAGES IN CORRECTIONS
+========================================================= */
+
+.student-cbt-correction-question mjx-container,
+.student-cbt-correction-option mjx-container,
+.student-cbt-correction-explanation mjx-container {
+    max-width: 100%;
+}
+
+.student-cbt-correction-question mjx-container[display="true"],
+.student-cbt-correction-option mjx-container[display="true"],
+.student-cbt-correction-explanation mjx-container[display="true"] {
+    max-width: 100%;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.student-cbt-correction-option img,
+.student-cbt-correction-explanation img {
+    max-width: 100%;
+    height: auto;
+}
+
+
+/* =========================================================
+   19. EMPTY CORRECTIONS STATE
+========================================================= */
+
+.student-cbt-empty-corrections {
+    padding: 35px 22px;
+
+    color: #64748b;
+    background: linear-gradient(
+        135deg,
+        #f8fafc,
+        #ffffff
+    );
+
+    border: 1px dashed #cbd5e1;
+    border-radius: 17px;
+
+    text-align: center;
+    line-height: 1.9;
+}
+
+
+/* =========================================================
+   20. RESPONSIVE RESULTS AND CORRECTIONS
+========================================================= */
+
+@media (max-width: 768px) {
+
+    .student-cbt-overall-card {
+        padding: 30px 18px 23px;
+        border-radius: 19px;
+    }
+
+    .student-cbt-overall-stats {
+        gap: 9px;
+    }
+
+    .student-cbt-overall-stats > div {
+        padding: 14px 7px;
+    }
+
+    .student-cbt-overall-stats span {
+        font-size: 11px;
+    }
+
+    .student-cbt-subject-results-card {
+        padding: 20px 16px;
+        border-radius: 18px;
+    }
+
+    .student-cbt-subject-result {
+        padding: 18px 13px;
+    }
+
+    .student-cbt-result-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #studentCbtCorrections {
+        padding: 21px 16px;
+        border-radius: 18px;
+    }
+
+    .student-cbt-correction-card {
+        padding: 19px 15px;
+        border-radius: 16px;
+    }
+
+    .student-cbt-correction-question {
+        padding: 15px;
+        font-size: 14px;
+    }
+
+    .student-cbt-correction-explanation {
+        padding: 17px 15px;
+    }
+}
+
+
+@media (max-width: 480px) {
+
+    .student-cbt-overall-card {
+        padding: 27px 13px 20px;
+    }
+
+    .student-cbt-overall-percentage {
+        letter-spacing: -2px;
+    }
+
+    .student-cbt-overall-stats {
+        gap: 7px;
+    }
+
+    .student-cbt-overall-stats > div {
+        padding: 12px 5px;
+        border-radius: 11px;
+    }
+
+    .student-cbt-overall-stats strong {
+        font-size: 21px;
+    }
+
+    .student-cbt-overall-stats span {
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+    .student-cbt-results-section-heading h3 {
+        font-size: 18px;
+    }
+
+    .student-cbt-subject-result-header {
+        gap: 10px;
+    }
+
+    .student-cbt-subject-result-name {
+        font-size: 14px;
+    }
+
+    .student-cbt-subject-result-percentage {
+        padding: 5px 8px;
+        font-size: 17px;
+    }
+
+    .student-cbt-result-details {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .student-cbt-result-details > div {
+        padding: 16px;
+    }
+
+    .student-cbt-results-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .student-cbt-results-actions button {
+        width: 100%;
+    }
+
+    #studentCbtCorrections {
+        padding: 17px 11px;
+    }
+
+    .student-cbt-correction-card {
+        padding: 16px 11px;
+    }
+
+    .student-cbt-correction-top,
+    .student-cbt-correction-header {
+        align-items: flex-start;
+        gap: 9px;
+    }
+
+    .student-cbt-correction-question {
+        padding: 13px 11px;
+        font-size: 13px;
+        line-height: 1.85;
+    }
+
+    .student-cbt-correction-option {
+        gap: 9px;
+        padding: 11px 9px;
+        font-size: 13px;
+    }
+
+    .student-cbt-correction-option .option-key {
+        flex-basis: 27px;
+        min-height: 27px;
+    }
+
+    .student-cbt-answer-summary {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .student-cbt-answer-box {
+        padding: 15px;
+    }
+
+    .student-cbt-correction-explanation {
+        padding: 15px 12px;
+    }
+
+}
+
+
+/* =========================================================
+   21. ACCESSIBILITY: REDUCE MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .student-cbt-overall-card,
+    .student-cbt-overall-stats > div,
+    .student-cbt-subject-result,
+    .student-cbt-result-details > div,
+    .student-cbt-results-actions button,
+    .student-cbt-correction-card {
+        transition: none;
+    }
+
+    .student-cbt-overall-stats > div:hover,
+    .student-cbt-subject-result:hover,
+    .student-cbt-result-details > div:hover,
+    .student-cbt-results-actions button:hover,
+    .student-cbt-correction-card:hover {
+        transform: none;
+    }
+
+}
+
+/* ==================================================
+   START CBT SPINNER
+================================================== */
+
+.student-cbt-start-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 5, 5, 0.78);
+}
+
+.student-cbt-start-loading.is-visible {
+    display: flex;
+}
+
+.student-cbt-start-loading-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 32px 24px;
+    text-align: center;
+    background: #fff;
+    border-radius: 18px;
+}
+
+.student-cbt-start-loading-card h3 {
+    margin: 0 0 8px;
+    color: #111;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.student-cbt-start-loading-card p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.student-cbt-start-spinner {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 20px;
+    border: 5px solid #f3d5dc;
+    border-top-color: #b00020;
+    border-radius: 50%;
+    animation: studentCbtSpinnerRotation 0.8s linear infinite;
+}
+
+
+/* ==================================================
+   JAMB SCORE AND SUBJECT PROGRESS BARS
+================================================== */
+
+.student-cbt-score-total {
+    color: #999;
+    font-size: 0.45em;
+}
+
+.student-cbt-subject-progress-track {
+    height: 9px;
+    margin: 10px 0;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #eee;
+}
+
+.student-cbt-subject-progress-bar {
+    height: 100%;
+    border-radius: inherit;
+    background: #b00020;
+}
+
+
+/* ==================================================
+   ANSWER CORRECTIONS (REDESIGN)
+================================================== */
+
+#studentCbtCorrections {
+    width: 100%;
+    margin: 0 0 24px;
+    padding: 24px;
+    color: #1f2937;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 22px;
+}
+
+#studentCbtCorrections .student-cbt-corrections-heading {
+    margin: 0 0 6px;
+    color: #111;
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-corrections-intro {
+    margin: 0 0 18px;
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+#studentCbtCorrections .student-cbt-corrections-filter-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+#studentCbtCorrections .student-cbt-corrections-filter {
+    min-height: 44px;
+    min-width: 220px;
+    margin: 0;
+    padding: 8px 12px;
+    color: #111;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+}
+
+#studentCbtCorrections .student-cbt-correction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+#studentCbtCorrections .student-cbt-correction-card {
+    --status: #9ca3af;
+    --status-bg: #f3f4f6;
+    --status-text: #4b5563;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    margin: 0;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-top: 5px solid var(--status);
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+#studentCbtCorrections .student-cbt-correction-card > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+#studentCbtCorrections .student-cbt-correction-card.student-cbt-correction-correct {
+    --status: #16a34a;
+    --status-bg: #dcfce7;
+    --status-text: #166534;
+}
+
+#studentCbtCorrections .student-cbt-correction-card.student-cbt-correction-wrong {
+    --status: #dc2626;
+    --status-bg: #fee2e2;
+    --status-text: #991b1b;
+}
+
+#studentCbtCorrections .student-cbt-correction-card > .student-cbt-correction-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+}
+
+#studentCbtCorrections .student-cbt-correction-number {
+    margin: 0;
+    color: #111;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-correction-subject {
+    color: #6b7280;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#studentCbtCorrections .student-cbt-correction-card > .student-cbt-correction-badge {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    padding: 6px 12px;
+    color: var(--status-text);
+    background: var(--status-bg);
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-correction-question {
+    margin: 0 0 16px;
+    color: #111;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.7;
+    overflow-x: auto;
+}
+
+#studentCbtCorrections .student-cbt-correction-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#studentCbtCorrections .student-cbt-correction-option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    padding: 12px 14px;
+    color: #374151;
+    background: #fff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+#studentCbtCorrections .student-cbt-correction-option.is-correct-answer {
+    background: #f0fdf4;
+    border-color: #16a34a;
+}
+
+#studentCbtCorrections .student-cbt-correction-option.is-student-answer {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+#studentCbtCorrections .student-cbt-correction-option-key {
+    display: inline-flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    color: #4b5563;
+    background: #f3f4f6;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .is-correct-answer .student-cbt-correction-option-key {
+    color: #fff;
+    background: #16a34a;
+}
+
+#studentCbtCorrections .is-student-answer .student-cbt-correction-option-key {
+    color: #fff;
+    background: #dc2626;
+}
+
+#studentCbtCorrections .student-cbt-correction-option-text {
+    flex: 1 1 calc(100% - 50px);
+    min-width: 0;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+#studentCbtCorrections .student-cbt-correction-indicator {
+    padding: 3px 10px;
+    color: #374151;
+    background: #fff;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .is-correct-answer .student-cbt-correction-indicator {
+    color: #166534;
+}
+
+#studentCbtCorrections .is-student-answer .student-cbt-correction-indicator {
+    color: #991b1b;
+}
+
+#studentCbtCorrections .student-cbt-correction-answer-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+#studentCbtCorrections .student-cbt-correction-answer-summary p {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+#studentCbtCorrections .student-cbt-correction-your-answer {
+    color: var(--status-text);
+    background: var(--status-bg);
+}
+
+#studentCbtCorrections .student-cbt-correction-correct-answer {
+    color: #166534;
+    background: #dcfce7;
+}
+
+#studentCbtCorrections .student-cbt-correction-explanation {
+    margin: 16px 0 0;
+    padding: 16px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+}
+
+#studentCbtCorrections .student-cbt-correction-explanation h4 {
+    margin: 0 0 8px;
+    color: #92400e;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-correction-explanation-content {
+    color: #374151;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    overflow-x: auto;
+}
+
+#studentCbtCorrections img {
+    max-width: 100%;
+    height: auto;
+}
+
+#studentCbtCorrections .student-cbt-correction-question p:last-child,
+#studentCbtCorrections .student-cbt-correction-option-text p:last-child,
+#studentCbtCorrections .student-cbt-correction-explanation-content p:last-child {
+    margin-bottom: 0;
+}
+
+#studentCbtCorrections .student-cbt-corrections-empty {
+    margin: 0;
+    padding: 28px 16px;
+    color: #6b7280;
+    text-align: center;
+    border: 1px dashed #d1d5db;
+    border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+
+    #studentCbtCorrections {
+        padding: 18px 12px;
+    }
+
+    #studentCbtCorrections .student-cbt-correction-card {
+        padding: 16px 12px;
+    }
+
+    #studentCbtCorrections .student-cbt-corrections-filter {
+        width: 100%;
+    }
+
+    #studentCbtCorrections .student-cbt-correction-answer-summary {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+#studentCbtCorrections .student-cbt-correction-card::before {
+    content: none;
+}
+
+#studentCbtCorrections .student-cbt-correction-card:hover {
+    transform: none;
+}
+
+/* clear leftover styles from earlier correction designs */
+#studentCbtCorrections .student-cbt-correction-number,
+#studentCbtCorrections .student-cbt-correction-subject,
+#studentCbtCorrections .student-cbt-correction-question {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#studentCbtCorrections .student-cbt-correction-options {
+    margin: 0;
+}

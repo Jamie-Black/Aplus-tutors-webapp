@@ -22,6 +22,10 @@ let editingQuestionId = null;
 
 let questionModalInstance = null;
 
+const QUESTIONS_PER_PAGE = 50;
+
+let currentQuestionPage = 1;
+
 
 /* ==================================================
    INITIALIZE QUESTION PAGE
@@ -586,7 +590,29 @@ function populateQuestionTopicFilter() {
     `;
 
 
-    questionTopicsData.forEach(
+    /*
+        With a subject selected, list only its topics.
+        With "All Subjects", list every topic.
+    */
+
+    const subjectId =
+        document.getElementById(
+            "questionSubjectFilter"
+        )?.value || "";
+
+
+    const visibleTopics =
+        questionTopicsData.filter(
+            function (topic) {
+
+                return !subjectId ||
+                    topic.subjectId === subjectId;
+
+            }
+        );
+
+
+    visibleTopics.forEach(
         function (topic) {
 
             const option =
@@ -797,6 +823,16 @@ function initializeQuestionControls() {
 
 
     if (subjectFilter) {
+
+        /*
+            Rebuild the topic list first (this also
+            resets it to "All Topics"), then filter.
+        */
+
+        subjectFilter.addEventListener(
+            "change",
+            populateQuestionTopicFilter
+        );
 
         subjectFilter.addEventListener(
             "change",
@@ -1039,6 +1075,8 @@ function showQuestionsLoading() {
 
     }
 
+    renderQuestionPagination(0);
+
     if (!tableBody) {
         return;
     }
@@ -1096,6 +1134,8 @@ function showQuestionsError(error) {
         );
 
     }
+
+    renderQuestionPagination(0);
 
     if (!tableBody) {
         return;
@@ -1156,7 +1196,19 @@ function showQuestionsError(error) {
    FILTER QUESTIONS
 ================================================== */
 
-function filterQuestions() {
+function filterQuestions(event) {
+
+    /*
+        An event means the admin changed the search
+        or a filter, so go back to page 1. Calls after
+        save or delete keep the current page.
+    */
+
+    if (event) {
+
+        currentQuestionPage = 1;
+
+    }
 
     const searchInput =
         document.getElementById(
@@ -1298,9 +1350,43 @@ function filterQuestions() {
         );
 
 
-renderQuestionsTable(
-    filteredQuestions
-);
+    const totalPages =
+        Math.max(
+            1,
+            Math.ceil(
+                filteredQuestions.length / QUESTIONS_PER_PAGE
+            )
+        );
+
+
+    /*
+        Stay in range, e.g. after deleting the
+        only question on the last page.
+    */
+
+    currentQuestionPage =
+        Math.min(
+            Math.max(currentQuestionPage, 1),
+            totalPages
+        );
+
+
+    const startIndex =
+        (currentQuestionPage - 1) * QUESTIONS_PER_PAGE;
+
+
+    renderQuestionsTable(
+        filteredQuestions.slice(
+            startIndex,
+            startIndex + QUESTIONS_PER_PAGE
+        ),
+        startIndex
+    );
+
+
+    renderQuestionPagination(
+        filteredQuestions.length
+    );
 
 
     updateVisibleQuestionCount(
@@ -1433,7 +1519,7 @@ if (!countElement) {
 
 
 countElement.textContent =
-    visibleQuestions.length;
+    visibleQuestions;
 
 }
 
@@ -2110,6 +2196,10 @@ else {
         savedQuestion
     );
 
+    /* New questions are listed first. */
+
+    currentQuestionPage = 1;
+
 }
 
 
@@ -2570,7 +2660,8 @@ RENDER QUESTION TABLE
 ================================================== */
 
 function renderQuestionsTable(
-questions
+questions,
+startIndex = 0
 ) {
 
 const tableBody =
@@ -2713,7 +2804,7 @@ questions.forEach(
 
 
         const questionNumber =
-            index + 1;
+            startIndex + index + 1;
 
 
         const questionText =
@@ -2880,6 +2971,150 @@ questions.forEach(
 }
 
 
+
+
+/* ==================================================
+   QUESTION PAGINATION
+================================================== */
+
+function renderQuestionPagination(totalItems) {
+
+    let container =
+        document.getElementById(
+            "questionsPagination"
+        );
+
+
+    if (!container) {
+
+        const tableWrapper =
+            document.querySelector(
+                ".questions-table-wrapper"
+            );
+
+
+        if (!tableWrapper) {
+
+            return;
+
+        }
+
+
+        container =
+            document.createElement("nav");
+
+        container.id =
+            "questionsPagination";
+
+        container.setAttribute(
+            "aria-label",
+            "Question pages"
+        );
+
+        tableWrapper.after(container);
+
+
+        container.addEventListener(
+            "click",
+            function (event) {
+
+                const button =
+                    event.target.closest(
+                        "button[data-page-step]"
+                    );
+
+
+                if (!button) {
+
+                    return;
+
+                }
+
+
+                currentQuestionPage +=
+                    Number(button.dataset.pageStep);
+
+                filterQuestions();
+
+
+                document
+                    .querySelector(".questions-panel")
+                    ?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+
+            }
+        );
+
+    }
+
+
+    /* One page or less: no controls needed. */
+
+    if (totalItems <= QUESTIONS_PER_PAGE) {
+
+        container.className = "d-none";
+
+        container.innerHTML = "";
+
+        return;
+
+    }
+
+
+    const totalPages =
+        Math.ceil(totalItems / QUESTIONS_PER_PAGE);
+
+    const first =
+        (currentQuestionPage - 1) * QUESTIONS_PER_PAGE + 1;
+
+    const last =
+        Math.min(
+            currentQuestionPage * QUESTIONS_PER_PAGE,
+            totalItems
+        );
+
+
+    container.className =
+        "d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 border-top";
+
+
+    container.innerHTML = `
+
+        <small class="text-muted">
+            Showing ${first}–${last} of ${totalItems}
+        </small>
+
+        <div class="d-flex align-items-center gap-2">
+
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                data-page-step="-1"
+                ${currentQuestionPage === 1 ? "disabled" : ""}
+            >
+                Previous
+            </button>
+
+            <small>
+                Page ${currentQuestionPage} of ${totalPages}
+            </small>
+
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                data-page-step="1"
+                ${currentQuestionPage === totalPages ? "disabled" : ""}
+            >
+                Next
+            </button>
+
+        </div>
+
+    `;
+
+}
 
 
 /* ==================================================

@@ -14,6 +14,7 @@ AUTHENTICATION
 const ADMIN_PROFILE_APP_NAME =
 "Aplus Tutors";
 
+
 const ADMIN_PROFILE_BUCKET_ID =
 PROFILE_PHOTOS_BUCKET_ID;
 
@@ -100,7 +101,7 @@ null;
 
 
 const DEFAULT_ADMIN_PHOTO =
-"assets/Screenshot_20260806-223602.png";
+"Screenshot_20260806-223602.png";
 
 
 
@@ -195,6 +196,7 @@ if (
 
 
 }
+
 
 catch (error) {
 
