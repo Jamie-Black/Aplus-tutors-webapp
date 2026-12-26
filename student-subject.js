@@ -986,44 +986,50 @@ function showSubjectsError() {
 
 
 
-/* ==================================================
-   START LEARNING
-================================================== */
+/* =========================================================
+OPEN SELECTED SUBJECT
+Save subject ID and navigate to student-note.html
+========================================================= */
 
 function openStudentSubject(subjectId) {
 
-    if (!subjectId) {
+if (!subjectId || typeof subjectId !== "string") {
+    console.error("Cannot open subject: invalid subject ID.");
 
-        console.warn(
-            "Subject ID is missing."
-        );
+    alert("Unable to open this subject. Please refresh the page and try again.");
 
-        return;
+    return;
+}
 
-    }
+try {
 
-
-    try {
-
-        localStorage.setItem(
-            "aplusSelectedSubjectId",
-            subjectId
-        );
-
-    } catch (error) {
-
-        console.warn(
-            "Unable to save selected subject:",
-            error
-        );
-
-    }
-
-
-    console.log(
-        "Selected Subject:",
+    // Save the selected subject for the destination page.
+    localStorage.setItem(
+        "aplusSelectedSubjectId",
         subjectId
     );
+
+    // Keep a compatibility key for pages that may use it.
+    localStorage.setItem(
+        "selectedSubjectId",
+        subjectId
+    );
+
+    // Navigate to the student study notes page.
+    window.location.href = "student-notes.html";
+
+} catch (error) {
+
+    console.error(
+        "Unable to save selected subject:",
+        error
+    );
+
+    alert(
+        "Unable to open this subject. Please check your browser storage and try again."
+    );
+
+}
 
 }
 

@@ -449,6 +449,26 @@ function showQuizMessage(
         return;
     }
 
+    /*
+        While quiz settings are open, show the message
+        beside the Start button so it is not off screen.
+    */
+    const startArea =
+        startQuizBtn?.parentElement;
+
+    if (
+        startArea &&
+        !quizSetup?.hidden &&
+        !quizConfiguration?.hidden
+    ) {
+
+        startArea.before(quizPageMessage);
+
+    } else {
+
+        quizSetup?.before(quizPageMessage);
+    }
+
     quizPageMessage.textContent =
         quizSafeString(message);
 
@@ -1851,6 +1871,11 @@ async function handleQuizSubjectSelection(
     await loadQuizTopics(
         subjectId
     );
+
+
+    scrollToQuizSection(
+        quizTopicSection
+    );
 }
 
 
@@ -2764,6 +2789,11 @@ function handleQuizTopicSelection(
     readQuizConfiguration();
 
 
+    scrollToQuizSection(
+        quizConfiguration
+    );
+
+
     /*
         The configuration section is now visible.
 
@@ -2930,25 +2960,23 @@ function resetQuizTopicSelection() {
 
 
 /* =========================================================
-   TOPIC SECTION SCROLL
+   SECTION SCROLL
    ========================================================= */
 
-function scrollToQuizTopics() {
+function scrollToQuizSection(section) {
 
-    if (!quizTopicSection) {
+    if (!section) {
         return;
     }
 
+    // Leaves room for the dashboard's top bar.
+    section.style.scrollMarginTop = "90px";
 
-    /*
-        Small delay allows the browser to
-        finish rendering the section first.
-    */
-
+    // Small delay so the section has finished rendering.
     window.setTimeout(
         () => {
 
-            quizTopicSection.scrollIntoView({
+            section.scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
@@ -3679,6 +3707,100 @@ function canStartQuiz() {
 
 
 /* =========================================================
+   START SPINNER & FULL SCREEN
+   ========================================================= */
+
+function showQuizStartLoading() {
+
+    let overlay =
+        document.getElementById("quizStartLoading");
+
+    if (!overlay) {
+
+        overlay = document.createElement("div");
+        overlay.id = "quizStartLoading";
+        overlay.className = "quiz-start-loading";
+        overlay.setAttribute("role", "status");
+        overlay.innerHTML = `
+            <div class="quiz-start-loading-card">
+                <div class="quiz-start-spinner" aria-hidden="true"></div>
+                <h3>Preparing your quiz</h3>
+                <p>Your timer starts when the first question appears.</p>
+            </div>
+        `;
+
+        // Inside the quiz page so it stays visible in full screen.
+        (studentQuizPage || document.body).appendChild(overlay);
+    }
+
+    overlay.classList.add("is-visible");
+}
+
+
+function hideQuizStartLoading() {
+
+    document
+        .getElementById("quizStartLoading")
+        ?.classList.remove("is-visible");
+}
+
+
+function waitForQuizReady() {
+
+    const delay = ms =>
+        new Promise(resolve => setTimeout(resolve, ms));
+
+    const images = Array.from(
+        quizQuestion?.querySelectorAll("img") || []
+    ).map(img =>
+        img.complete
+            ? Promise.resolve()
+            : new Promise(resolve => {
+                img.onload = img.onerror = resolve;
+            })
+    );
+
+    // At least 0.8s; never wait more than 4s for images.
+    return Promise.all([
+        delay(800),
+        Promise.race([Promise.all(images), delay(4000)])
+    ]);
+}
+
+
+function enterQuizFullscreen() {
+
+    if (!studentQuizPage) {
+        return;
+    }
+
+    // CSS full screen works even where the browser API does not (iPhone).
+    studentQuizPage.classList.add("quiz-fullscreen");
+    document.body.classList.add("quiz-fullscreen-body");
+
+    studentQuizPage
+        .requestFullscreen?.()
+        ?.catch(error => {
+            console.warn("Full screen unavailable:", error);
+        });
+}
+
+
+function exitQuizFullscreen() {
+
+    studentQuizPage?.classList.remove("quiz-fullscreen");
+    document.body.classList.remove("quiz-fullscreen-body");
+
+    if (
+        document.fullscreenElement &&
+        document.fullscreenElement === studentQuizPage
+    ) {
+        document.exitFullscreen?.()?.catch(() => {});
+    }
+}
+
+
+/* =========================================================
    START QUIZ
    ========================================================= */
 
@@ -3699,6 +3821,11 @@ async function startQuiz() {
     disableStartButton(true);
 
     hideQuizMessage();
+
+    showQuizStartLoading();
+
+    // Must be requested directly from the click.
+    enterQuizFullscreen();
 
 
     try {
@@ -3727,6 +3854,10 @@ async function startQuiz() {
 
             disableStartButton(false);
 
+            hideQuizStartLoading();
+
+            exitQuizFullscreen();
+
             return;
         }
 
@@ -3747,17 +3878,6 @@ async function startQuiz() {
             
             
         /*
- * Record the exact time the quiz starts.
- */
-quizStartedAt = new Date();
-
-quizCompletedAt = null;
-
-console.log(
-    "Quiz started at:",
-    quizStartedAt.toISOString()
-);
-        /*
          * Show the active quiz interface.
          */
         showActiveQuiz();
@@ -3774,10 +3894,22 @@ console.log(
          */
         renderCurrentQuizQuestion();
 
+        if (studentQuizPage) {
+            studentQuizPage.scrollTop = 0;
+        }
+
+        await waitForQuizReady();
+
+        hideQuizStartLoading();
+
 
         /*
-         * Start the timer.
+         * Record the start time and start the timer.
          */
+        quizStartedAt = new Date();
+
+        quizCompletedAt = null;
+
         startQuizTimer();
 
 
@@ -3789,6 +3921,8 @@ console.log(
 
         quizSubmitting = false;
 
+        updateQuizNavigation();
+
     } catch (error) {
 
         console.error(
@@ -3799,6 +3933,10 @@ console.log(
         quizSubmitting = false;
 
         disableStartButton(false);
+
+        hideQuizStartLoading();
+
+        exitQuizFullscreen();
 
         showQuizSetup();
 
@@ -5083,6 +5221,9 @@ async function submitQuiz(
         }
 
 
+        exitQuizFullscreen();
+
+
         if (quizResult) {
 
             quizResult.hidden =
@@ -6215,41 +6356,29 @@ if (closeReviewBtn) {
 
 
 
+/*
+    A fresh random set from the same topic.
+*/
+function reshuffleQuizQuestionSet() {
+
+    if (availableQuestions.length >= quizQuestionCount) {
+
+        quizQuestions =
+            shuffleQuizQuestions(availableQuestions)
+                .slice(0, quizQuestionCount);
+    }
+}
+
+
 if (retryQuizBtn) {
 
     retryQuizBtn.addEventListener(
         "click",
-        async () => {
+        () => {
 
-            hideQuizSection(
-                quizResultSection
-            );
+            reshuffleQuizQuestionSet();
 
-            hideQuizSection(
-                quizReviewSection
-            );
-
-            showQuizSection(
-                activeQuiz
-            );
-
-
-            resetActiveQuizState();
-
-
-            quizAnswers =
-                quizQuestions.map(
-                    () => null
-                );
-
-
-            currentQuestionIndex = 0;
-
-
-            renderCurrentQuizQuestion();
-
-
-            startQuizTimer();
+            startQuiz();
 
         }
     );
@@ -6263,28 +6392,27 @@ if (backToQuizSetupBtn) {
         "click",
         () => {
 
-            stopQuizTimer();
+            exitQuizFullscreen();
 
-
-            hideQuizSection(
-                activeQuiz
-            );
-
-            hideQuizSection(
-                quizResultSection
-            );
-
-            hideQuizSection(
-                quizReviewSection
-            );
-
-
-            showQuizSection(
-                quizSetup
-            );
-
+            reshuffleQuizQuestionSet();
 
             resetActiveQuizState();
+
+            hideQuizMessage();
+
+            showQuizSetup();
+
+            if (
+                selectedQuizTopic &&
+                quizQuestions.length >= quizQuestionCount
+            ) {
+                enableStartButton();
+            }
+
+            studentQuizPage?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
 
         }
     );
