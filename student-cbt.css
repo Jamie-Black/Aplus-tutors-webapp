@@ -4959,3 +4959,408 @@ body.student-cbt-fullscreen-body {
     }
 
 }
+
+/* ==================================================
+   START CBT SPINNER
+================================================== */
+
+.student-cbt-start-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 5, 5, 0.78);
+}
+
+.student-cbt-start-loading.is-visible {
+    display: flex;
+}
+
+.student-cbt-start-loading-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 32px 24px;
+    text-align: center;
+    background: #fff;
+    border-radius: 18px;
+}
+
+.student-cbt-start-loading-card h3 {
+    margin: 0 0 8px;
+    color: #111;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.student-cbt-start-loading-card p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.student-cbt-start-spinner {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 20px;
+    border: 5px solid #f3d5dc;
+    border-top-color: #b00020;
+    border-radius: 50%;
+    animation: studentCbtSpinnerRotation 0.8s linear infinite;
+}
+
+
+/* ==================================================
+   JAMB SCORE AND SUBJECT PROGRESS BARS
+================================================== */
+
+.student-cbt-score-total {
+    color: #999;
+    font-size: 0.45em;
+}
+
+.student-cbt-subject-progress-track {
+    height: 9px;
+    margin: 10px 0;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #eee;
+}
+
+.student-cbt-subject-progress-bar {
+    height: 100%;
+    border-radius: inherit;
+    background: #b00020;
+}
+
+
+/* ==================================================
+   ANSWER CORRECTIONS (REDESIGN)
+================================================== */
+
+#studentCbtCorrections {
+    width: 100%;
+    margin: 0 0 24px;
+    padding: 24px;
+    color: #1f2937;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 22px;
+}
+
+#studentCbtCorrections .student-cbt-corrections-heading {
+    margin: 0 0 6px;
+    color: #111;
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-corrections-intro {
+    margin: 0 0 18px;
+    color: #6b7280;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+#studentCbtCorrections .student-cbt-corrections-filter-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+#studentCbtCorrections .student-cbt-corrections-filter {
+    min-height: 44px;
+    min-width: 220px;
+    margin: 0;
+    padding: 8px 12px;
+    color: #111;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+}
+
+#studentCbtCorrections .student-cbt-correction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+#studentCbtCorrections .student-cbt-correction-card {
+    --status: #9ca3af;
+    --status-bg: #f3f4f6;
+    --status-text: #4b5563;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    margin: 0;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-top: 5px solid var(--status);
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+#studentCbtCorrections .student-cbt-correction-card > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+#studentCbtCorrections .student-cbt-correction-card.student-cbt-correction-correct {
+    --status: #16a34a;
+    --status-bg: #dcfce7;
+    --status-text: #166534;
+}
+
+#studentCbtCorrections .student-cbt-correction-card.student-cbt-correction-wrong {
+    --status: #dc2626;
+    --status-bg: #fee2e2;
+    --status-text: #991b1b;
+}
+
+#studentCbtCorrections .student-cbt-correction-card > .student-cbt-correction-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+}
+
+#studentCbtCorrections .student-cbt-correction-number {
+    margin: 0;
+    color: #111;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-correction-subject {
+    color: #6b7280;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#studentCbtCorrections .student-cbt-correction-card > .student-cbt-correction-badge {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    padding: 6px 12px;
+    color: var(--status-text);
+    background: var(--status-bg);
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-correction-question {
+    margin: 0 0 16px;
+    color: #111;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.7;
+    overflow-x: auto;
+}
+
+#studentCbtCorrections .student-cbt-correction-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#studentCbtCorrections .student-cbt-correction-option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    padding: 12px 14px;
+    color: #374151;
+    background: #fff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+}
+
+#studentCbtCorrections .student-cbt-correction-option.is-correct-answer {
+    background: #f0fdf4;
+    border-color: #16a34a;
+}
+
+#studentCbtCorrections .student-cbt-correction-option.is-student-answer {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+#studentCbtCorrections .student-cbt-correction-option-key {
+    display: inline-flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    color: #4b5563;
+    background: #f3f4f6;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .is-correct-answer .student-cbt-correction-option-key {
+    color: #fff;
+    background: #16a34a;
+}
+
+#studentCbtCorrections .is-student-answer .student-cbt-correction-option-key {
+    color: #fff;
+    background: #dc2626;
+}
+
+#studentCbtCorrections .student-cbt-correction-option-text {
+    flex: 1 1 calc(100% - 50px);
+    min-width: 0;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+#studentCbtCorrections .student-cbt-correction-indicator {
+    padding: 3px 10px;
+    color: #374151;
+    background: #fff;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .is-correct-answer .student-cbt-correction-indicator {
+    color: #166534;
+}
+
+#studentCbtCorrections .is-student-answer .student-cbt-correction-indicator {
+    color: #991b1b;
+}
+
+#studentCbtCorrections .student-cbt-correction-answer-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+#studentCbtCorrections .student-cbt-correction-answer-summary p {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+#studentCbtCorrections .student-cbt-correction-your-answer {
+    color: var(--status-text);
+    background: var(--status-bg);
+}
+
+#studentCbtCorrections .student-cbt-correction-correct-answer {
+    color: #166534;
+    background: #dcfce7;
+}
+
+#studentCbtCorrections .student-cbt-correction-explanation {
+    margin: 16px 0 0;
+    padding: 16px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+}
+
+#studentCbtCorrections .student-cbt-correction-explanation h4 {
+    margin: 0 0 8px;
+    color: #92400e;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+#studentCbtCorrections .student-cbt-correction-explanation-content {
+    color: #374151;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    overflow-x: auto;
+}
+
+#studentCbtCorrections img {
+    max-width: 100%;
+    height: auto;
+}
+
+#studentCbtCorrections .student-cbt-correction-question p:last-child,
+#studentCbtCorrections .student-cbt-correction-option-text p:last-child,
+#studentCbtCorrections .student-cbt-correction-explanation-content p:last-child {
+    margin-bottom: 0;
+}
+
+#studentCbtCorrections .student-cbt-corrections-empty {
+    margin: 0;
+    padding: 28px 16px;
+    color: #6b7280;
+    text-align: center;
+    border: 1px dashed #d1d5db;
+    border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+
+    #studentCbtCorrections {
+        padding: 18px 12px;
+    }
+
+    #studentCbtCorrections .student-cbt-correction-card {
+        padding: 16px 12px;
+    }
+
+    #studentCbtCorrections .student-cbt-corrections-filter {
+        width: 100%;
+    }
+
+    #studentCbtCorrections .student-cbt-correction-answer-summary {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+#studentCbtCorrections .student-cbt-correction-card::before {
+    content: none;
+}
+
+#studentCbtCorrections .student-cbt-correction-card:hover {
+    transform: none;
+}
+
+/* clear leftover styles from earlier correction designs */
+#studentCbtCorrections .student-cbt-correction-number,
+#studentCbtCorrections .student-cbt-correction-subject,
+#studentCbtCorrections .student-cbt-correction-question {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#studentCbtCorrections .student-cbt-correction-options {
+    margin: 0;
+}

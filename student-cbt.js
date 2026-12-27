@@ -2936,6 +2936,54 @@ START CBT
 FULL-SCREEN FIX
 ================================================== */
 
+/* ==================================================
+   CBT START SPINNER
+================================================== */
+
+function showStudentCbtStartLoading() {
+
+    let overlay =
+        document.getElementById("studentCbtStartLoading");
+
+    if (!overlay) {
+
+        overlay = document.createElement("div");
+        overlay.id = "studentCbtStartLoading";
+        overlay.className = "student-cbt-start-loading";
+        overlay.setAttribute("role", "status");
+        overlay.setAttribute("aria-live", "polite");
+
+        overlay.innerHTML = `
+            <div class="student-cbt-start-loading-card">
+                <div class="student-cbt-start-spinner" aria-hidden="true"></div>
+                <h3>Preparing your CBT</h3>
+                <p>Loading your questions. Your time starts when the first question appears.</p>
+            </div>
+        `;
+
+        /*
+         * Must be inside the CBT page, otherwise it is
+         * hidden while that element is in full-screen mode.
+         */
+        (studentCbtElements.page || document.body)
+            .appendChild(overlay);
+
+    }
+
+    overlay.classList.add("is-visible");
+
+}
+
+
+function hideStudentCbtStartLoading() {
+
+    document
+        .getElementById("studentCbtStartLoading")
+        ?.classList.remove("is-visible");
+
+}
+
+
 async function handleStudentCbtStart() {
 
 /* ==================================================
@@ -2987,6 +3035,8 @@ try {
     }
 
     hideStudentCbtAlert();
+
+    showStudentCbtStartLoading();
 
     /* ==================================================
        REQUEST FULL-SCREEN IMMEDIATELY
@@ -3055,6 +3105,8 @@ await createStudentCbtAttempt(
         configuration.duration
     );
 
+    hideStudentCbtStartLoading();
+
     console.log(
         "Aplus Student CBT: CBT started successfully."
     );
@@ -3071,6 +3123,8 @@ await createStudentCbtAttempt(
     ================================================== */
 
     stopStudentCbtTimer();
+
+    hideStudentCbtStartLoading();
 
     /* ==================================================
        RESET QUESTION ENGINE STATE
@@ -3124,8 +3178,8 @@ await createStudentCbtAttempt(
 
         studentCbtElements.startButton.disabled = false;
 
-        studentCbtElements.startButton.textContent =
-            "Start CBT";
+        studentCbtElements.startButton.innerHTML =
+            '<i class="fa-solid fa-play"></i> Start CBT';
 
     }
 
@@ -7060,6 +7114,30 @@ function renderStudentCbtSubjectResults(subjectResults) {
    RENDER OVERALL CBT RESULTS
 ========================================================= */
 
+/* ==================================================
+   JAMB SCORING
+   Overall result is always over 400, whatever the
+   number of subjects taken.
+================================================== */
+
+function isStudentCbtJambExam() {
+
+    return /jamb|utme/i.test(
+        studentCbtCurrentExam?.examType || ""
+    );
+
+}
+
+
+function getStudentCbtJambScore(correctAnswers, totalQuestions) {
+
+    return totalQuestions > 0
+        ? Math.round((correctAnswers * 400) / totalQuestions)
+        : 0;
+
+}
+
+
 function renderStudentCbtResults(resultData) {
 
     const {
@@ -7110,8 +7188,18 @@ function renderStudentCbtResults(resultData) {
 
     if (percentageElement) {
 
-        percentageElement.textContent =
-            `${percentage.toFixed(2)}%`;
+        if (isStudentCbtJambExam()) {
+
+            percentageElement.innerHTML =
+                `${getStudentCbtJambScore(correctAnswers, totalQuestions)}` +
+                '<span class="student-cbt-score-total">/400</span>';
+
+        } else {
+
+            percentageElement.textContent =
+                `${percentage.toFixed(2)}%`;
+
+        }
 
     }
 
@@ -7524,8 +7612,8 @@ function createStudentCbtCorrectionsSection() {
      */
 
     const subjectResults =
-        document.getElementById(
-            "studentCbtSubjectResults"
+        document.querySelector(
+            "#studentCbtResultsScreen > .student-cbt-subject-results-card"
         );
 
     if (
