@@ -518,6 +518,53 @@ function getProgressStudent(authEventUser = null) {
 
 
 
+/* Reads every matching row in batches of 100. */
+async function fetchStudentProgressRows(tableId, filters = []) {
+
+    const rows = [];
+    let cursor = null;
+
+    while (true) {
+        const queries = [...filters, Query.limit(100)];
+        if (cursor) queries.push(Query.cursorAfter(cursor));
+
+        const batch = (await tablesDB.listRows(DATABASE_ID, tableId, queries)).rows || [];
+        rows.push(...batch);
+
+        if (batch.length < 100) return rows;
+        cursor = batch[batch.length - 1].$id;
+    }
+
+}
+
+
+/* Exam types, used to show JAMB results over 400. */
+let studentProgressExamTypes = new Map();
+
+async function loadStudentProgressExamTypes() {
+    try {
+        const rows = await fetchStudentProgressRows("cbt_settings");
+        studentProgressExamTypes = new Map(rows.map(row =>
+            [row.$id, String(row.examType || row.examName || row.name || "")]));
+    } catch (error) {
+        console.warn("Exam types could not be loaded:", error);
+    }
+}
+
+
+function isStudentProgressJamb(attempt) {
+    const type = studentProgressExamTypes.get(attempt.examTypeId) || attempt.examTypeId;
+    return /jamb|utme/i.test(String(type || ""));
+}
+
+
+function getStudentProgressJambText(attempt) {
+    const total = Number(attempt.totalQuestions) || 0;
+    if (!total || !isStudentProgressJamb(attempt)) return "";
+    return `${Math.round((Number(attempt.correctAnswers) || 0) * 400 / total)}/400`;
+}
+
+
 /* =========================================================
    LOAD ALL STUDENT QUIZ ATTEMPTS
    Uses the Appwrite account ID
@@ -531,14 +578,11 @@ async function loadStudentProgressQuizAttempts(accountId) {
         );
     }
 
-    const response = await tablesDB.listRows(
-        DATABASE_ID,
-        QUIZ_ATTEMPTS_TABLE_ID,
-        [
-            Query.equal("studentId", accountId),
-            Query.limit(100)
-        ]
-    );
+    const response = {
+        rows: await fetchStudentProgressRows(QUIZ_ATTEMPTS_TABLE_ID, [
+            Query.equal("studentId", accountId)
+        ])
+    };
 
     studentProgressQuizAttempts =
         response.rows || [];
@@ -565,14 +609,11 @@ async function loadStudentProgressCbtAttempts(accountId) {
         );
     }
 
-    const response = await tablesDB.listRows(
-        DATABASE_ID,
-        CBT_ATTEMPTS_TABLE_ID,
-        [
-            Query.equal("studentId", accountId),
-            Query.limit(100)
-        ]
-    );
+    const response = {
+        rows: await fetchStudentProgressRows(CBT_ATTEMPTS_TABLE_ID, [
+            Query.equal("studentId", accountId)
+        ])
+    };
 
     /*
      * Only completed CBT examinations should
@@ -841,8 +882,10 @@ async function loadStudentProgressNotes() {
                     subject.department || ""
                 ).trim().toLowerCase();
 
+                const normalise = name => name === "sciences" ? "science" : name;
+
                 return (
-                    subjectDepartment === studentDepartment ||
+                    normalise(subjectDepartment) === normalise(studentDepartment) ||
                     subjectDepartment === "general"
                 );
 
@@ -992,6 +1035,8 @@ async function loadStudentProgressData(student) {
     ===================================================== */
 
     await loadStudentProgressSubjects();
+
+    await loadStudentProgressExamTypes();
 
 
     /* =====================================================
@@ -1586,6 +1631,9 @@ if (progressPageElements.notesCaption) {
 }
 
 
+updateStudentProgressTip();
+
+
 console.log(
     "Study notes summary calculated:",
     {
@@ -1763,9 +1811,11 @@ function getStudentProgressAccessibleSubjects() {
              * department and subjects marked General.
              */
 
+            const normalise = name => name === "sciences" ? "science" : name;
+
             return (
 
-                subjectDepartment === department ||
+                normalise(subjectDepartment) === normalise(department) ||
 
                 subjectDepartment === "general"
 
@@ -3167,33 +3217,35 @@ tableBody.innerHTML = recentAssessments.map(
         return `
 <tr>
 
-    <td>
+    <td data-label="Assessment">
         <div class="fw-semibold">
             ${escapeProgressHtml(assessmentName)}
         </div>
     </td>
 
-    <td>
+    <td data-label="Subject">
         <span>
             ${escapeProgressHtml(subjectName)}
         </span>
     </td>
 
-    <td>
+    <td data-label="Score">
         <span class="fw-semibold ${scoreClass}">
             ${percentage.toFixed(1)}%
         </span>
 
         <div class="small text-muted">
-            ${correctAnswers} / ${totalQuestions} correct
+            ${assessmentType === "CBT" && getStudentProgressJambText(attempt)
+                ? `<strong class="progress-jamb">${getStudentProgressJambText(attempt)}</strong> · `
+                : ""}${correctAnswers} / ${totalQuestions} correct
         </div>
     </td>
 
-    <td>
+    <td data-label="Date">
         ${escapeProgressHtml(formattedDate)}
     </td>
 
-    <td>
+    <td data-label="Remark">
         <span class="badge ${gradeClass}">
             ${escapeProgressHtml(grade)}
         </span>
@@ -3203,7 +3255,7 @@ tableBody.innerHTML = recentAssessments.map(
         </div>
     </td>
 
-    <td>
+    <td data-label="Action">
         <button
             type="button"
             class="assessment-view-btn"
@@ -3481,6 +3533,14 @@ setText(
     "resultAssessmentPercentage",
     `${percentage.toFixed(1)}%`
 );
+
+const jambText = isCbt ? getStudentProgressJambText(attempt) : "";
+
+if (jambText) {
+    setText("resultAssessmentPercentage", jambText);
+}
+
+renderStudentProgressModalSubjects(isCbt ? assessmentId : null);
 
 setText(
     "resultAssessmentGrade",
@@ -4034,1317 +4094,502 @@ if (window.aplusUser) {
 
 
 /* =========================================================
-   APLUS TUTORS
    STUDENT PROGRESS CHARTS
-   BATCH 3 — CHART RENDERING
 ========================================================= */
 
+const PROGRESS_COLOURS = {
+    crimson: "#c8102e", violet: "#6d4aff", green: "#12865a",
+    amber: "#d98500", red: "#d92d20", grey: "#e4e6ec",
+    text: "#5b6170", grid: "rgba(20, 24, 36, 0.07)", ink: "#141824"
+};
 
-/* =========================================================
-   1. CHART ELEMENT HELPERS
-========================================================= */
+const PROGRESS_CHART_IDS = {
+    performanceTrend: ["progressPerformanceTrendChart", "progressPerformanceTrendEmpty"],
+    subjectPerformance: ["progressSubjectPerformanceChart", "progressSubjectPerformanceEmpty"],
+    activity: ["progressActivityChart", "progressActivityEmpty"],
+    answerAccuracy: ["progressAnswerAccuracyChart", "progressAnswerAccuracyEmpty"],
+    notesCompletion: ["progressNotesCompletionChart", "progressNotesCompletionEmpty"]
+};
 
-function getStudentProgressChartElement(id) {
-    return document.getElementById(id);
+let studentProgressTrendRange = "10";
+
+
+/* Clears the old chart, then draws the new one or shows the empty state. */
+function drawStudentProgressChart(name, config) {
+
+    studentProgressChartInstances[name]?.destroy();
+    studentProgressChartInstances[name] = null;
+
+    const [canvasId, emptyId] = PROGRESS_CHART_IDS[name];
+    const canvas = document.getElementById(canvasId);
+    const empty = document.getElementById(emptyId);
+    if (!canvas) return;
+
+    const show = Boolean(config) && typeof Chart !== "undefined";
+    if (empty) empty.hidden = show;
+    canvas.parentElement.style.display = show ? "" : "none";
+
+    if (show) studentProgressChartInstances[name] = new Chart(canvas, config);
+
 }
 
 
-function showStudentProgressChartEmptyState(chartName, show) {
-
-    const emptyStateIds = {
-        performanceTrend: "progressPerformanceTrendEmpty",
-        subjectPerformance: "progressSubjectPerformanceEmpty",
-        answerAccuracy: "progressAnswerAccuracyEmpty",
-        notesCompletion: "progressNotesCompletionEmpty"
-    };
-
-    const canvasIds = {
-        performanceTrend: "progressPerformanceTrendChart",
-        subjectPerformance: "progressSubjectPerformanceChart",
-        answerAccuracy: "progressAnswerAccuracyChart",
-        notesCompletion: "progressNotesCompletionChart"
-    };
-
-    const emptyElement = getStudentProgressChartElement(
-        emptyStateIds[chartName]
-    );
-
-    const canvasElement = getStudentProgressChartElement(
-        canvasIds[chartName]
-    );
-
-    if (emptyElement) {
-        emptyElement.hidden = !show;
-    }
-
-    if (canvasElement) {
-        canvasElement.style.display = show ? "none" : "block";
-    }
-}
-
-
-/* =========================================================
-   2. DESTROY EXISTING CHARTS
-========================================================= */
-
-function destroyStudentProgressChart(chartName) {
-
-    const chart = studentProgressChartInstances[chartName];
-
-    if (chart) {
-        chart.destroy();
-        studentProgressChartInstances[chartName] = null;
-    }
-}
-
-
-/* =========================================================
-   3. COMMON CHART OPTIONS
-========================================================= */
-
-function getStudentProgressChartTextColor() {
-
-    return "#666666";
-}
-
-
-function getStudentProgressChartGridColor() {
-
-    return "rgba(0, 0, 0, 0.07)";
-}
-
-
-function getStudentProgressChartFont() {
-
+function progressChartOptions(extra) {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     return {
-        family: "DM Sans, Arial, sans-serif",
-        size: 11
-    };
-}
-
-
-function getStudentProgressChartTooltipOptions() {
-
-    return {
-        backgroundColor: "#111111",
-        titleColor: "#ffffff",
-        bodyColor: "#ffffff",
-        borderColor: "#dc143c",
-        borderWidth: 1,
-        padding: 12,
-        displayColors: true,
-        cornerRadius: 8
-    };
-}
-
-
-/* =========================================================
-   4. NORMALIZE ASSESSMENT SCORE
-========================================================= */
-
-function getStudentProgressChartScore(attempt) {
-
-    if (!attempt) {
-        return null;
-    }
-
-    let score = attempt.percentage;
-
-    if (
-        score === undefined ||
-        score === null ||
-        score === ""
-    ) {
-        score = attempt.score;
-    }
-
-    if (
-        score === undefined ||
-        score === null ||
-        score === ""
-    ) {
-        return null;
-    }
-
-    score = Number(score);
-
-    if (!Number.isFinite(score)) {
-        return null;
-    }
-
-    return Math.max(0, Math.min(100, score));
-}
-
-
-/* =========================================================
-   5. NORMALIZE ASSESSMENT DATE
-========================================================= */
-
-function getStudentProgressChartDate(attempt) {
-
-    if (!attempt) {
-        return null;
-    }
-
-    const rawDate =
-        attempt.completedAt ||
-        attempt.submittedAt ||
-        attempt.$updatedAt ||
-        attempt.startedAt ||
-        attempt.$createdAt;
-
-    if (!rawDate) {
-        return null;
-    }
-
-    const date = new Date(rawDate);
-
-    if (Number.isNaN(date.getTime())) {
-        return null;
-    }
-
-    return date;
-}
-
-
-function formatStudentProgressChartDate(date) {
-
-    return date.toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short"
-    });
-}
-
-
-/* =========================================================
-   6. GET VALID COMPLETED CBT ATTEMPTS
-========================================================= */
-
-function getStudentProgressChartCbtAttempts() {
-
-    return (studentProgressCbtAttempts || []).filter(
-        attempt => {
-            return (
-                String(attempt.status || "").toLowerCase() ===
-                "completed"
-            );
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: reduced ? false : { duration: 900, easing: "easeOutQuart" },
+        ...extra,
+        plugins: {
+            legend: { display: false },
+            ...extra.plugins,
+            tooltip: {
+                backgroundColor: PROGRESS_COLOURS.ink, padding: 12, cornerRadius: 10,
+                boxPadding: 5, usePointStyle: true,
+                ...extra.plugins?.tooltip
+            }
         }
-    );
+    };
 }
 
 
-/* =========================================================
-   7. PERFORMANCE OVER TIME
-========================================================= */
+function progressAxis(extra = {}) {
+    return {
+        border: { display: false },
+        ...extra,
+        grid: { color: PROGRESS_COLOURS.grid, ...extra.grid },
+        ticks: { color: PROGRESS_COLOURS.text, font: { family: "Inter, sans-serif", size: 11 }, ...extra.ticks }
+    };
+}
+
+
+const progressLegend = {
+    display: true, position: "bottom",
+    labels: { usePointStyle: true, pointStyle: "circle", padding: 16, color: PROGRESS_COLOURS.text }
+};
+
+
+/* Dashed 50% line on the score axis. */
+function progressPassLine(axis) {
+    return {
+        id: "passLine",
+        beforeDatasetsDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            const at = scales[axis].getPixelForValue(50);
+            ctx.save();
+            ctx.strokeStyle = PROGRESS_COLOURS.amber;
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            if (axis === "y") {
+                ctx.moveTo(chartArea.left, at);
+                ctx.lineTo(chartArea.right, at);
+            } else {
+                ctx.moveTo(at, chartArea.top);
+                ctx.lineTo(at, chartArea.bottom);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+    };
+}
+
+
+/* Large figure in the middle of a doughnut. */
+function progressCentreText(value, caption) {
+    return {
+        id: "centreText",
+        afterDatasetsDraw(chart) {
+            const arc = chart.getDatasetMeta(0).data[0];
+            if (!arc) return;
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = PROGRESS_COLOURS.ink;
+            ctx.font = "800 28px Inter, sans-serif";
+            ctx.fillText(value, arc.x, arc.y - 8);
+            ctx.fillStyle = PROGRESS_COLOURS.text;
+            ctx.font = "600 11px Inter, sans-serif";
+            ctx.fillText(caption, arc.x, arc.y + 16);
+            ctx.restore();
+        }
+    };
+}
+
+
+function getStudentProgressAssessments() {
+    const read = (attempts, type) => attempts.map(attempt => {
+        const raw = attempt.percentage ?? attempt.score;
+        const date = new Date(attempt.completedAt || attempt.startedAt || attempt.$createdAt || "");
+        return {
+            type,
+            date,
+            score: raw === null || raw === undefined || raw === "" || !Number.isFinite(Number(raw))
+                ? null
+                : Math.max(0, Math.min(100, Number(raw)))
+        };
+    });
+
+    return [
+        ...read(studentProgressQuizAttempts, "Quiz"),
+        ...read(studentProgressCbtAttempts, "CBT")
+    ].filter(item => !Number.isNaN(item.date.getTime()))
+        .sort((a, b) => a.date - b.date);
+}
+
+
+function formatProgressShortDate(date) {
+    return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+
+/* ---------- 1. score trend ---------- */
 
 function renderStudentProgressPerformanceTrendChart() {
 
-    const chartName = "performanceTrend";
+    let items = getStudentProgressAssessments().filter(item => item.score !== null);
 
-    destroyStudentProgressChart(chartName);
-
-    const canvas = getStudentProgressChartElement(
-        "progressPerformanceTrendChart"
-    );
-
-    if (!canvas) {
-        console.warn(
-            "[Aplus Progress Charts] Performance chart canvas not found."
-        );
-
-        return;
+    if (studentProgressTrendRange === "10") {
+        items = items.slice(-10);
+    } else if (studentProgressTrendRange === "30d") {
+        const since = Date.now() - 30 * 86400000;
+        items = items.filter(item => item.date.getTime() >= since);
     }
 
-    if (typeof Chart === "undefined") {
+    const note = document.getElementById("progressTrendNote");
 
-        console.error(
-            "[Aplus Progress Charts] Chart.js is not loaded."
-        );
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
+    if (note) {
+        if (!items.length) {
+            note.textContent = "";
+        } else {
+            const average = items.reduce((sum, item) => sum + item.score, 0) / items.length;
+            const change = items[items.length - 1].score - items[0].score;
+            note.textContent = `Average ${average.toFixed(1)}%` +
+                (items.length > 1
+                    ? ` · ${change >= 0 ? "up" : "down"} ${Math.abs(change).toFixed(1)} points from first to latest`
+                    : "") +
+                " · dashed line = 50% pass mark";
+        }
     }
 
-    const quizAttempts = (
-        studentProgressQuizAttempts || []
-    ).map(attempt => ({
-        attempt,
-        type: "Quiz"
-    }));
-
-    const cbtAttempts = getStudentProgressChartCbtAttempts()
-        .map(attempt => ({
-            attempt,
-            type: "CBT"
-        }));
-
-    const allAttempts = [
-        ...quizAttempts,
-        ...cbtAttempts
-    ];
-
-    const validAssessments = allAttempts
-        .map(item => {
-
-            const score = getStudentProgressChartScore(
-                item.attempt
-            );
-
-            const date = getStudentProgressChartDate(
-                item.attempt
-            );
-
-            if (score === null || !date) {
-                return null;
-            }
-
-            return {
-                score,
-                date,
-                type: item.type,
-                id: item.attempt.$id || ""
-            };
-
-        })
-        .filter(Boolean)
-        .sort((a, b) => {
-            return a.date.getTime() - b.date.getTime();
-        });
-
-    if (!validAssessments.length) {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
-    showStudentProgressChartEmptyState(chartName, false);
-
-    const labels = validAssessments.map(item => {
-
-        const dateLabel = formatStudentProgressChartDate(
-            item.date
-        );
-
-        return `${dateLabel} · ${item.type}`;
-
+    const series = (type, colour, fill) => ({
+        label: type,
+        data: items.map(item => item.type === type ? item.score : null),
+        borderColor: colour,
+        backgroundColor: colour,
+        pointBackgroundColor: "#fff",
+        pointBorderColor: colour,
+        pointBorderWidth: 3,
+        pointRadius: 5,
+        pointHoverRadius: 8,
+        borderWidth: 3,
+        tension: 0.3,
+        spanGaps: true,
+        fill: false
     });
 
-    const scores = validAssessments.map(
-        item => item.score
-    );
-
-    studentProgressChartInstances.performanceTrend =
-        new Chart(canvas, {
-
-            type: "line",
-
-            data: {
-
-                labels,
-
-                datasets: [{
-
-                    label: "Assessment score",
-
-                    data: scores,
-
-                    borderColor: "#dc143c",
-
-                    backgroundColor:
-                        "rgba(220, 20, 60, 0.10)",
-
-                    pointBackgroundColor: "#dc143c",
-
-                    pointBorderColor: "#ffffff",
-
-                    pointBorderWidth: 2,
-
-                    pointRadius: 4,
-
-                    pointHoverRadius: 7,
-
-                    borderWidth: 3,
-
-                    fill: true,
-
-                    tension: 0.3,
-
-                    spanGaps: false
-
-                }]
-
+    drawStudentProgressChart("performanceTrend", items.length ? {
+        type: "line",
+        data: {
+            labels: items.map(item => formatProgressShortDate(item.date)),
+            datasets: [
+                series("Quiz", PROGRESS_COLOURS.crimson),
+                series("CBT", PROGRESS_COLOURS.violet)
+            ]
+        },
+        options: progressChartOptions({
+            interaction: { intersect: false, mode: "nearest", axis: "x" },
+            plugins: {
+                legend: progressLegend,
+                tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${Math.round(c.parsed.y * 10) / 10}%` } }
             },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                interaction: {
-                    intersect: false,
-                    mode: "index"
-                },
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    },
-
-                    tooltip: {
-
-                        ...getStudentProgressChartTooltipOptions(),
-
-                        callbacks: {
-
-                            label(context) {
-
-                                return (
-                                    ` Score: ${context.parsed.y}%`
-                                );
-
-                            }
-
-                        }
-
-                    }
-
-                },
-
-                scales: {
-
-                    x: {
-
-                        grid: {
-                            display: false
-                        },
-
-                        ticks: {
-
-                            color:
-                                getStudentProgressChartTextColor(),
-
-                            font:
-                                getStudentProgressChartFont(),
-
-                            maxRotation: 45,
-
-                            minRotation: 0,
-
-                            autoSkip: true,
-
-                            maxTicksLimit: 8
-
-                        }
-
-                    },
-
-                    y: {
-
-                        min: 0,
-
-                        max: 100,
-
-                        ticks: {
-
-                            stepSize: 20,
-
-                            color:
-                                getStudentProgressChartTextColor(),
-
-                            font:
-                                getStudentProgressChartFont(),
-
-                            callback(value) {
-                                return `${value}%`;
-                            }
-
-                        },
-
-                        grid: {
-                            color:
-                                getStudentProgressChartGridColor()
-                        }
-
-                    }
-
-                }
-
+            scales: {
+                x: progressAxis({ grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } }),
+                y: progressAxis({ min: 0, max: 105, ticks: { stepSize: 25, callback: v => v <= 100 ? `${v}%` : "" } })
             }
+        }),
+        plugins: [progressPassLine("y")]
+    } : null);
 
-        });
 }
 
 
-/* =========================================================
-   8. SUBJECT PERFORMANCE
-========================================================= */
+/* ---------- 2. subject comparison ---------- */
 
 function renderStudentProgressSubjectPerformanceChart() {
 
-    const chartName = "subjectPerformance";
+    const rows = calculateStudentProgressSubjectPerformance()
+        .filter(subject => subject.scoreCount > 0)
+        .sort((a, b) => b.averageScore - a.averageScore);
 
-    destroyStudentProgressChart(chartName);
+    const scores = rows.map(row => Math.round(row.averageScore * 10) / 10);
 
-    const canvas = getStudentProgressChartElement(
-        "progressSubjectPerformanceChart"
-    );
+    /* One bar per subject, so the card grows with the list. */
+    const box = document.getElementById("progressSubjectPerformanceChart")?.parentElement;
+    if (box) box.style.height = `${Math.max(180, rows.length * 46 + 40)}px`;
 
-    if (!canvas) {
-        console.warn(
-            "[Aplus Progress Charts] Subject chart canvas not found."
-        );
-
-        return;
-    }
-
-    if (typeof Chart === "undefined") {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
-    const subjects = studentProgressSubjects || [];
-
-    const quizAttempts = studentProgressQuizAttempts || [];
-
-    const cbtAttempts = getStudentProgressChartCbtAttempts();
-
-    const cbtAnswers = studentProgressCbtAnswers || [];
-
-    const accessibleSubjects = subjects.filter(subject => {
-
-        const status = String(
-            subject.status || ""
-        ).toLowerCase();
-
-        if (status === "inactive") {
-            return false;
-        }
-
-        const subjectDepartment = String(
-            subject.department || ""
-        ).trim().toLowerCase();
-
-        const studentDepartment = String(
-            studentProgressUser?.department || ""
-        ).trim().toLowerCase();
-
-        return (
-            subjectDepartment === "general" ||
-            (
-                subjectDepartment &&
-                studentDepartment &&
-                (
-                    subjectDepartment === studentDepartment ||
-                    (
-                        ["science", "sciences"].includes(
-                            subjectDepartment
-                        ) &&
-                        ["science", "sciences"].includes(
-                            studentDepartment
-                        )
-                    )
-                )
-            )
-        );
-    });
-
-    const subjectStats = new Map();
-
-    accessibleSubjects.forEach(subject => {
-
-        subjectStats.set(subject.$id, {
-            name: subject.name || subject.subjectName || "Subject",
-            scores: []
-        });
-
-    });
-
-
-    /* Quiz scores */
-
-    quizAttempts.forEach(attempt => {
-
-        const subjectId = attempt.subjectId;
-
-        if (!subjectStats.has(subjectId)) {
-            return;
-        }
-
-        const score = getStudentProgressChartScore(attempt);
-
-        if (score === null) {
-            return;
-        }
-
-        subjectStats.get(subjectId).scores.push(score);
-
-    });
-
-
-    /* CBT scores grouped by attempt and subject */
-
-    const cbtAttemptIds = new Set(
-        cbtAttempts.map(attempt => attempt.$id)
-    );
-
-    const groupedAnswers = new Map();
-
-    cbtAnswers.forEach(answer => {
-
-        if (!cbtAttemptIds.has(answer.attemptId)) {
-            return;
-        }
-
-        if (!subjectStats.has(answer.subjectId)) {
-            return;
-        }
-
-        const key = `${answer.attemptId}::${answer.subjectId}`;
-
-        if (!groupedAnswers.has(key)) {
-
-            groupedAnswers.set(key, {
-                attemptId: answer.attemptId,
-                subjectId: answer.subjectId,
-                total: 0,
-                correct: 0
+    const values = {
+        id: "barValues",
+        afterDatasetsDraw(chart) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.font = "700 12px Inter, sans-serif";
+            ctx.fillStyle = PROGRESS_COLOURS.ink;
+            ctx.textBaseline = "middle";
+            chart.getDatasetMeta(0).data.forEach((bar, i) => {
+                ctx.fillText(`${Math.round(scores[i])}%`, chart.chartArea.right + 8, bar.y);
             });
-
+            ctx.restore();
         }
+    };
 
-        const group = groupedAnswers.get(key);
-
-        group.total += 1;
-
-        if (
-            typeof isStudentProgressAnswerCorrect === "function" &&
-            isStudentProgressAnswerCorrect(answer.isCorrect)
-        ) {
-            group.correct += 1;
-        }
-
-    });
-
-
-    groupedAnswers.forEach(group => {
-
-        if (group.total <= 0) {
-            return;
-        }
-
-        const score = (
-            group.correct / group.total
-        ) * 100;
-
-        subjectStats.get(group.subjectId).scores.push(score);
-
-    });
-
-
-    const chartRows = Array.from(subjectStats.values())
-        .map(subject => {
-
-            if (!subject.scores.length) {
-                return null;
-            }
-
-            const average = subject.scores.reduce(
-                (sum, score) => sum + score,
-                0
-            ) / subject.scores.length;
-
-            return {
-                name: subject.name,
-                score: Math.round(average * 10) / 10
-            };
-
-        })
-        .filter(Boolean)
-        .sort((a, b) => b.score - a.score);
-
-    if (!chartRows.length) {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
-    showStudentProgressChartEmptyState(chartName, false);
-
-    const labels = chartRows.map(
-        row => row.name
-    );
-
-    const scores = chartRows.map(
-        row => row.score
-    );
-
-    studentProgressChartInstances.subjectPerformance =
-        new Chart(canvas, {
-
-            type: "bar",
-
-            data: {
-
-                labels,
-
-                datasets: [{
-
-                    label: "Average score",
-
-                    data: scores,
-
-                    backgroundColor: scores.map(score => {
-
-                        if (score >= 70) {
-                            return "#dc143c";
+    drawStudentProgressChart("subjectPerformance", rows.length ? {
+        type: "bar",
+        data: {
+            labels: rows.map(row => row.subjectName),
+            datasets: [{
+                label: "Average score",
+                data: scores,
+                backgroundColor: scores.map(score =>
+                    score >= 70 ? PROGRESS_COLOURS.green :
+                    score >= 50 ? PROGRESS_COLOURS.amber : PROGRESS_COLOURS.red),
+                borderRadius: 20,
+                borderSkipped: false,
+                maxBarThickness: 18
+            }]
+        },
+        options: progressChartOptions({
+            indexAxis: "y",
+            layout: { padding: { right: 42 } },
+            plugins: { tooltip: { callbacks: { label: c => ` Average: ${c.parsed.x}%` } } },
+            scales: {
+                x: progressAxis({ min: 0, max: 100, ticks: { stepSize: 25, callback: v => `${v}%` } }),
+                y: progressAxis({
+                    grid: { display: false },
+                    ticks: {
+                        color: PROGRESS_COLOURS.ink,
+                        callback(value) {
+                            const name = this.getLabelForValue(value);
+                            return name.length > 16 ? `${name.slice(0, 15)}…` : name;
                         }
-
-                        if (score >= 50) {
-                            return "#a80f2e";
-                        }
-
-                        return "#777777";
-
-                    }),
-
-                    borderRadius: 7,
-
-                    borderSkipped: false,
-
-                    barThickness: "flex",
-
-                    maxBarThickness: 32
-
-                }]
-
-            },
-
-            options: {
-
-                indexAxis: "y",
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                plugins: {
-
-                    legend: {
-                        display: false
-                    },
-
-                    tooltip: {
-
-                        ...getStudentProgressChartTooltipOptions(),
-
-                        callbacks: {
-
-                            label(context) {
-
-                                return (
-                                    ` Average score: ${context.parsed.x}%`
-                                );
-
-                            }
-
-                        }
-
                     }
-
-                },
-
-                scales: {
-
-                    x: {
-
-                        min: 0,
-
-                        max: 100,
-
-                        ticks: {
-
-                            stepSize: 20,
-
-                            color:
-                                getStudentProgressChartTextColor(),
-
-                            font:
-                                getStudentProgressChartFont(),
-
-                            callback(value) {
-                                return `${value}%`;
-                            }
-
-                        },
-
-                        grid: {
-                            color:
-                                getStudentProgressChartGridColor()
-                        }
-
-                    },
-
-                    y: {
-
-                        ticks: {
-
-                            color: "#292929",
-
-                            font: {
-                                family: "DM Sans, Arial, sans-serif",
-                                size: 12,
-                                weight: "600"
-                            }
-
-                        },
-
-                        grid: {
-                            display: false
-                        }
-
-                    }
-
-                }
-
+                })
             }
+        }),
+        plugins: [progressPassLine("x"), values]
+    } : null);
 
-        });
 }
 
 
-/* =========================================================
-   9. ANSWER ACCURACY
-========================================================= */
+/* ---------- 3. weekly activity ---------- */
+
+function renderStudentProgressActivityChart() {
+
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+
+    const weeks = Array.from({ length: 8 }, (_, i) => {
+        const start = new Date(monday);
+        start.setDate(start.getDate() - (7 - i) * 7);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 7);
+        return { start, end };
+    });
+
+    const items = getStudentProgressAssessments();
+    const count = type => weeks.map(week => items.filter(item =>
+        item.type === type && item.date >= week.start && item.date < week.end).length);
+
+    const quiz = count("Quiz");
+    const cbt = count("CBT");
+
+    const set = (label, data, colour) => ({
+        label, data, backgroundColor: colour, borderRadius: 7, maxBarThickness: 30
+    });
+
+    drawStudentProgressChart("activity", quiz.concat(cbt).some(Boolean) ? {
+        type: "bar",
+        data: {
+            labels: weeks.map(week => formatProgressShortDate(week.start)),
+            datasets: [set("Quiz", quiz, PROGRESS_COLOURS.crimson), set("CBT", cbt, PROGRESS_COLOURS.violet)]
+        },
+        options: progressChartOptions({
+            interaction: { intersect: false, mode: "index" },
+            plugins: {
+                legend: progressLegend,
+                tooltip: { callbacks: { title: c => `Week of ${c[0].label}` } }
+            },
+            scales: {
+                x: progressAxis({ stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }),
+                y: progressAxis({ stacked: true, beginAtZero: true, ticks: { precision: 0 } })
+            }
+        })
+    } : null);
+
+}
+
+
+/* ---------- 4 and 5. doughnuts ---------- */
+
+function progressDoughnut(labels, data, colours, centre, caption) {
+    const total = data.reduce((sum, value) => sum + value, 0);
+    return {
+        type: "doughnut",
+        data: {
+            labels,
+            datasets: [{ data, backgroundColor: colours, borderWidth: 0, spacing: 3, borderRadius: 6, hoverOffset: 6 }]
+        },
+        options: progressChartOptions({
+            cutout: "74%",
+            layout: { padding: 6 },
+            plugins: {
+                legend: {
+                    ...progressLegend,
+                    labels: {
+                        ...progressLegend.labels,
+                        generateLabels: () => labels.map((label, i) => ({
+                            text: `${label} (${data[i]})`, fillStyle: colours[i], strokeStyle: colours[i],
+                            lineWidth: 0, pointStyle: "circle", index: i
+                        }))
+                    }
+                },
+                tooltip: { callbacks: { label: c => ` ${c.label}: ${c.raw} (${(c.raw * 100 / total).toFixed(1)}%)` } }
+            }
+        }),
+        plugins: [progressCentreText(centre, caption)]
+    };
+}
+
 
 function renderStudentProgressAnswerAccuracyChart() {
 
-    const chartName = "answerAccuracy";
-
-    destroyStudentProgressChart(chartName);
-
-    const canvas = getStudentProgressChartElement(
-        "progressAnswerAccuracyChart"
-    );
-
-    if (!canvas) {
-        console.warn(
-            "[Aplus Progress Charts] Answer chart canvas not found."
-        );
-
-        return;
-    }
-
-    if (typeof Chart === "undefined") {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
     let correct = 0;
-    let incorrect = 0;
+    let wrong = 0;
     let unanswered = 0;
 
-    let hasReliableData = false;
-
-
-    /* Quiz attempt summaries */
-
-    (studentProgressQuizAttempts || []).forEach(attempt => {
-
-        const correctValue = Number(
-            attempt.correctAnswers
-        );
-
-        const wrongValue = Number(
-            attempt.wrongAnswers ??
-            attempt.incorrectAnswers
-        );
-
-        const unansweredValue = Number(
-            attempt.unansweredQuestions ??
-            attempt.unanswered
-        );
-
-        if (
-            Number.isFinite(correctValue) &&
-            attempt.correctAnswers !== undefined &&
-            attempt.correctAnswers !== null
-        ) {
-            correct += Math.max(0, correctValue);
-            hasReliableData = true;
-        }
-
-        if (
-            Number.isFinite(wrongValue) &&
-            (
-                attempt.wrongAnswers !== undefined ||
-                attempt.incorrectAnswers !== undefined
-            )
-        ) {
-            incorrect += Math.max(0, wrongValue);
-            hasReliableData = true;
-        }
-
-        if (
-            Number.isFinite(unansweredValue) &&
-            (
-                attempt.unansweredQuestions !== undefined ||
-                attempt.unanswered !== undefined
-            )
-        ) {
-            unanswered += Math.max(0, unansweredValue);
-            hasReliableData = true;
-        }
-
+    [...studentProgressQuizAttempts, ...studentProgressCbtAttempts].forEach(attempt => {
+        correct += Number(attempt.correctAnswers) || 0;
+        wrong += Number(attempt.wrongAnswers) || 0;
+        unanswered += Number(attempt.unanswered ?? attempt.unansweredQuestions) || 0;
     });
 
+    const total = correct + wrong + unanswered;
+
+    drawStudentProgressChart("answerAccuracy", total ? progressDoughnut(
+        ["Correct", "Incorrect", "Unanswered"],
+        [correct, wrong, unanswered],
+        [PROGRESS_COLOURS.green, PROGRESS_COLOURS.red, "#c9ccd5"],
+        `${Math.round(correct * 100 / total)}%`,
+        "accuracy") : null);
 
-/* CBT answer records */
-
-    const cbtAttempts = getStudentProgressChartCbtAttempts();
-
-    const cbtAttemptIds = new Set(
-        cbtAttempts.map(attempt => attempt.$id)
-    );
-
-    const answersByAttempt = new Map();
-
-    (studentProgressCbtAnswers || []).forEach(answer => {
-
-        if (!cbtAttemptIds.has(answer.attemptId)) {
-            return;
-        }
-
-        if (!answersByAttempt.has(answer.attemptId)) {
-            answersByAttempt.set(answer.attemptId, []);
-        }
-
-        answersByAttempt.get(answer.attemptId).push(answer);
-
-    });
-
-
-    cbtAttempts.forEach(attempt => {
-
-        const answers = answersByAttempt.get(
-            attempt.$id
-        ) || [];
-
-        answers.forEach(answer => {
-
-            if (
-                typeof isStudentProgressAnswerCorrect === "function" &&
-                isStudentProgressAnswerCorrect(answer.isCorrect)
-            ) {
-
-                correct += 1;
-                hasReliableData = true;
-
-            } else if (
-                answer.isCorrect === false ||
-                answer.isCorrect === 0 ||
-                answer.isCorrect === "false" ||
-                answer.isCorrect === "0"
-            ) {
-
-                incorrect += 1;
-                hasReliableData = true;
-
-            }
-
-        });
-
-
-        /*
-         * Only infer unanswered questions if the CBT attempt
-         * has a valid question total and the answer rows are
-         * known to represent individual questions.
-         *
-         * We do not infer unanswered questions from a missing
-         * answer collection.
-         */
-
-        const totalQuestions = Number(
-            attempt.totalQuestions
-        );
-
-        if (
-            Number.isFinite(totalQuestions) &&
-            totalQuestions >= answers.length &&
-            answers.length > 0
-        ) {
-
-            unanswered += Math.max(
-                0,
-                totalQuestions - answers.length
-            );
-
-        }
-
-    });
-
-
-    const total = correct + incorrect + unanswered;
-
-    if (!hasReliableData || total <= 0) {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
-    showStudentProgressChartEmptyState(chartName, false);
-
-    studentProgressChartInstances.answerAccuracy =
-        new Chart(canvas, {
-
-            type: "doughnut",
-
-            data: {
-
-                labels: [
-                    "Correct",
-                    "Incorrect",
-                    "Unanswered"
-                ],
-
-                datasets: [{
-
-                    data: [
-                        correct,
-                        incorrect,
-                        unanswered
-                    ],
-
-                    backgroundColor: [
-                        "#198754",
-                        "#dc143c",
-                        "#d5d5d5"
-                    ],
-
-                    borderColor: "#ffffff",
-
-                    borderWidth: 4,
-
-                    hoverOffset: 8
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                cutout: "70%",
-
-                plugins: {
-
-                    legend: {
-
-                        position: "bottom",
-
-                        labels: {
-
-                            usePointStyle: true,
-
-                            pointStyle: "circle",
-
-                            padding: 18,
-
-                            color: "#444444",
-
-                            font:
-                                getStudentProgressChartFont()
-
-                        }
-
-                    },
-
-                    tooltip: {
-
-                        ...getStudentProgressChartTooltipOptions(),
-
-                        callbacks: {
-
-                            label(context) {
-
-                                const value = Number(
-                                    context.raw || 0
-                                );
-
-                                const percentage = total
-                                    ? (
-                                        value / total * 100
-                                    ).toFixed(1)
-                                    : "0.0";
-
-                                return (
-                                    ` ${context.label}: ${value} ` +
-                                    `(${percentage}%)`
-                                );
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        });
 }
 
-
-/* =========================================================
-   10. STUDY NOTES COMPLETION
-========================================================= */
 
 function renderStudentProgressNotesCompletionChart() {
 
-    const chartName = "notesCompletion";
+    const done = new Set(studentProgressNoteRecords
+        .filter(record => String(record.status || "").toLowerCase() === "completed" ||
+            Number(record.progressPercent) >= 100)
+        .map(record => record.noteId));
+
+    const total = studentProgressNotes.length;
+    const completed = studentProgressNotes.filter(note => done.has(note.$id)).length;
+
+    drawStudentProgressChart("notesCompletion", total ? progressDoughnut(
+        ["Completed", "Remaining"],
+        [completed, total - completed],
+        [PROGRESS_COLOURS.crimson, PROGRESS_COLOURS.grey],
+        `${Math.round(completed * 100 / total)}%`,
+        "complete") : null);
 
-    destroyStudentProgressChart(chartName);
-
-    const canvas = getStudentProgressChartElement(
-        "progressNotesCompletionChart"
-    );
-
-    if (!canvas) {
-        console.warn(
-            "[Aplus Progress Charts] Notes chart canvas not found."
-        );
-
-        return;
-    }
-
-    if (typeof Chart === "undefined") {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
-    const availableNotes = studentProgressNotes || [];
-
-    const noteRecords = studentProgressNoteRecords || [];
-
-    if (!availableNotes.length) {
-
-        showStudentProgressChartEmptyState(chartName, true);
-
-        return;
-    }
-
-
-    const recordsByNoteId = new Map();
-
-    noteRecords.forEach(record => {
-
-        if (!record.noteId) {
-            return;
-        }
-
-        recordsByNoteId.set(
-            record.noteId,
-            record
-        );
-
-    });
-
-
-    let completed = 0;
-    let remaining = 0;
-
-    availableNotes.forEach(note => {
-
-        const record = recordsByNoteId.get(note.$id);
-
-        if (!record) {
-
-            remaining += 1;
-
-            return;
-        }
-
-        const status = String(
-            record.status || ""
-        ).toLowerCase();
-
-        const progress = Number(
-            record.progressPercent || 0
-        );
-
-        if (
-            status === "completed" ||
-            progress >= 100
-        ) {
-
-            completed += 1;
-
-        } else {
-
-            remaining += 1;
-
-        }
-
-    });
-
-
-    showStudentProgressChartEmptyState(chartName, false);
-
-    studentProgressChartInstances.notesCompletion =
-        new Chart(canvas, {
-
-            type: "doughnut",
-
-            data: {
-
-                labels: [
-                    "Completed",
-                    "Remaining"
-                ],
-
-                datasets: [{
-
-                    data: [
-                        completed,
-                        remaining
-                    ],
-
-                    backgroundColor: [
-                        "#dc143c",
-                        "#eeeeee"
-                    ],
-
-                    borderColor: "#ffffff",
-
-                    borderWidth: 4,
-
-                    hoverOffset: 8
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                cutout: "72%",
-
-                plugins: {
-
-                    legend: {
-
-                        position: "bottom",
-
-                        labels: {
-
-                            usePointStyle: true,
-
-                            pointStyle: "circle",
-
-                            padding: 18,
-
-                            color: "#444444",
-
-                            font:
-                                getStudentProgressChartFont()
-
-                        }
-
-                    },
-
-                    tooltip: {
-
-                        ...getStudentProgressChartTooltipOptions(),
-
-                        callbacks: {
-
-                            label(context) {
-
-                                const value = Number(
-                                    context.raw || 0
-                                );
-
-                                const percentage = availableNotes.length
-                                    ? (
-                                        value /
-                                        availableNotes.length *
-                                        100
-                                    ).toFixed(1)
-                                    : "0.0";
-
-                                return (
-                                    ` ${context.label}: ${value} ` +
-                                    `(${percentage}%)`
-                                );
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        });
 }
 
-/* =========================================================
-   11. RENDER ALL STUDENT PROGRESS CHARTS
-========================================================= */
 
 function renderStudentProgressCharts() {
 
-    if (typeof Chart === "undefined") {
+    /* Each chart is drawn separately so one failure does not blank the rest. */
+    [
+        renderStudentProgressPerformanceTrendChart,
+        renderStudentProgressSubjectPerformanceChart,
+        renderStudentProgressActivityChart,
+        renderStudentProgressAnswerAccuracyChart,
+        renderStudentProgressNotesCompletionChart
+    ].forEach(render => {
+        try {
+            render();
+        } catch (error) {
+            console.error("Progress chart failed:", error);
+        }
+    });
 
-        console.error(
-            "[Aplus Progress Charts] Chart.js is unavailable. " +
-            "Check the Chart.js script import."
-        );
+}
 
-        return;
-    }
 
-    try {
-
+document.querySelectorAll("[data-trend-range]").forEach(button => {
+    button.addEventListener("click", () => {
+        studentProgressTrendRange = button.dataset.trendRange;
+        document.querySelectorAll("[data-trend-range]").forEach(other => {
+            other.classList.toggle("is-active", other === button);
+            other.setAttribute("aria-pressed", String(other === button));
+        });
         renderStudentProgressPerformanceTrendChart();
+    });
+});
 
-        renderStudentProgressSubjectPerformanceChart();
 
-        renderStudentProgressAnswerAccuracyChart();
+/* ---------- tip and result-window subject scores ---------- */
 
-        renderStudentProgressNotesCompletionChart();
+function updateStudentProgressTip() {
 
-        console.log(
-            "[Aplus Progress Charts] Charts rendered successfully."
-        );
+    const tip = progressPageElements.performanceTip;
+    if (!tip) return;
 
-    } catch (error) {
+    const rated = calculateStudentProgressSubjectPerformance()
+        .filter(subject => subject.scoreCount > 0)
+        .sort((a, b) => b.averageScore - a.averageScore);
 
-        console.error(
-            "[Aplus Progress Charts] Rendering failed:",
-            error
-        );
-
+    if (!rated.length) {
+        tip.textContent = "Complete an assessment to start tracking your academic performance.";
+    } else if (rated.length === 1) {
+        tip.textContent = `Keep practising ${rated[0].subjectName}, and try other subjects too.`;
+    } else {
+        const best = rated[0];
+        const weakest = rated[rated.length - 1];
+        tip.textContent = `Your strongest subject is ${best.subjectName} (${Math.round(best.averageScore)}%). ` +
+            `Give ${weakest.subjectName} (${Math.round(weakest.averageScore)}%) more practice.`;
     }
+
+}
+
+
+function renderStudentProgressModalSubjects(attemptId) {
+
+    const box = document.getElementById("resultSubjectBreakdown");
+    if (!box) return;
+
+    const subjects = new Map();
+
+    studentProgressCbtAnswers
+        .filter(answer => answer.attemptId === attemptId)
+        .forEach(answer => {
+            const row = subjects.get(answer.subjectId) || { correct: 0, total: 0 };
+            row.total++;
+            if (isStudentProgressAnswerCorrect(answer)) row.correct++;
+            subjects.set(answer.subjectId, row);
+        });
+
+    box.hidden = !subjects.size;
+    box.innerHTML = subjects.size ? "<h3>Scores per subject</h3>" + [...subjects].map(([id, row]) => {
+        const percent = Math.round(row.correct * 100 / row.total);
+        return `<div class="result-subject">
+            <span>${escapeStudentProgressHtml(getStudentProgressSubjectName(id))}</span>
+            <strong>${row.correct}/${row.total} (${percent}%)</strong>
+            <div class="result-subject-bar"><i class="${percent >= 50 ? "pass" : "fail"}" style="width:${percent}%"></i></div>
+        </div>`;
+    }).join("") : "";
 
 }

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>Online students | Aplus Tutors</title>
+
+<!--==================================================
+BOOTSTRAP
+==================================================-->
+
+<link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+>
+
+<!--==================================================
+FONT AWESOME
+==================================================-->
+
+<link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+>
+
+<!--==================================================
+ADMIN DASHBOARD CSS
+==================================================-->
+
+<link
+    rel="stylesheet"
+    href="admin-dashboard.css"
+>
+
+<!--==================================================
+ADMIN PROFILE CSS
+==================================================-->
+
+<link
+    rel="stylesheet"
+    href="admin-online.css"
+>
+
+</head>
+
+<body data-role="admin">
+  
+<!--==================================================
+PAGE LOADER
+==================================================-->
+
+<div id="pageLoader">
+
+    <div class="loader-content">
+
+        <div class="loader-spinner"></div>
+
+        <h3>Aplus Tutors</h3>
+
+        <p>Checking who is online...</p>
+
+    </div>
+
+</div>
+
+
+<!--==================================================
+SIDEBAR OVERLAY
+==================================================-->
+
+<div
+    id="overlay"
+    class="overlay"
+></div>
+
+
+<!--==================================================
+DASHBOARD LAYOUT
+==================================================-->
+
+<div class="dashboard">
+
+
+    <!--==================================================
+    SIDEBAR
+    ==================================================-->
+
+    <aside id="sidebar"></aside>
+
+
+    <!--==================================================
+    MAIN CONTENT
+    ==================================================-->
+
+    <main class="main-content">
+
+
+        <!--==================================================
+        TOPBAR
+        ==================================================-->
+
+        <header id="topbar"></header>
+        
+<div class="dashboard-content admin-online-page">
+
+    <section class="online-header">
+        <div>
+            <h1>Online Students</h1>
+            <p id="onlineUpdated" role="status">Loading...</p>
+        </div>
+        <button type="button" id="onlineRefreshBtn">
+            <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+    </section>
+
+    <section class="online-stats">
+        <article><span>Online now</span><strong id="countOnline">0</strong></article>
+        <article><span>Taking CBT</span><strong id="countCbt">0</strong></article>
+        <article><span>Taking quiz</span><strong id="countQuiz">0</strong></article>
+        <article><span>Away</span><strong id="countAway">0</strong></article>
+    </section>
+
+    <section class="online-panel">
+        <div class="online-toolbar">
+            <input type="search" id="onlineSearch" placeholder="Search name or email..." autocomplete="off">
+            <select id="onlineFilter" aria-label="Filter students">
+                <option value="online">Online now</option>
+                <option value="all">All students</option>
+                <option value="offline">Offline</option>
+            </select>
+        </div>
+        <div id="onlineList" class="online-list"></div>
+    </section>
+
+    <dialog id="activityDialog">
+        <header>
+            <h2 id="activityTitle">Activity</h2>
+            <button type="button" id="activityClose" aria-label="Close">&times;</button>
+        </header>
+        <ul id="activityList"></ul>
+    </dialog>
+
+</div>
+
+    </main>
+
+</div>
+
+
+
+
+
+<!-- Appwrite -->
+<script
+    src="https://cdn.jsdelivr.net/npm/appwrite@26.2.0"
+    
+></script>
+
+<!-- Bootstrap -->
+
+<script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"
+></script>
+
+<!-- Appwrite Configuration -->
+
+<script src="appwrite.js"></script>
+
+<!-- Authentication Guard -->
+
+<script src="guard.js"></script>
+
+<!-- Admin Dashboard Shell -->
+
+<script src="admin-dashboard.js"></script>
+
+<!-- Online students -->
+
+<script src="admin-online.js">
+    
+    
+</script>
+</body>
+
+</html>

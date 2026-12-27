@@ -35,6 +35,11 @@
     href="admin-quiz.css"
 >
 
+<link
+    rel="stylesheet"
+    href="admin-quiz-enhanced.css"
+>
+
 </head><body data-role="admin"><!--==================================================
 PAGE LOADER
 ==================================================-->
@@ -123,17 +128,23 @@ QUIZ MANAGEMENT CONTENT
         </div>
 
 
-        <button
-            type="button"
-            class="btn quiz-add-topic-btn"
-            id="addTopicBtn"
-        >
+        <div class="quiz-header-actions">
 
-            <i class="fa-solid fa-plus"></i>
+            <button type="button" class="btn quiz-refresh-btn" id="refreshTopicsBtn">
+                <i class="fa-solid fa-rotate-right"></i>
+                Refresh
+            </button>
 
-            Add Topic
+            <button
+                type="button"
+                class="btn quiz-add-topic-btn"
+                id="addTopicBtn"
+            >
+                <i class="fa-solid fa-plus"></i>
+                Add Topic
+            </button>
 
-        </button>
+        </div>
 
     </div>
 
@@ -252,6 +263,22 @@ QUIZ MANAGEMENT CONTENT
 
         </div>
 
+
+        <!-- TOPICS WITHOUT QUESTIONS -->
+
+        <button type="button" class="quiz-stat-card quiz-stat-alert" id="emptyStatCard" title="Show topics with no questions">
+
+            <span class="quiz-stat-icon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </span>
+
+            <span class="quiz-stat-content">
+                <span>No Questions</span>
+                <strong id="emptyTopics">–</strong>
+            </span>
+
+        </button>
+
     </div>
 
 
@@ -355,6 +382,24 @@ QUIZ MANAGEMENT CONTENT
 
             </div>
 
+            <div class="quiz-filter">
+                <select id="topicCountFilter" class="form-select" aria-label="Filter by questions">
+                    <option value="">All question counts</option>
+                    <option value="empty">No questions</option>
+                    <option value="inactive-only">None active</option>
+                    <option value="has">Ready for quiz</option>
+                </select>
+            </div>
+
+            <div class="quiz-filter">
+                <select id="topicSort" class="form-select" aria-label="Sort topics">
+                    <option value="">Default order</option>
+                    <option value="name">Name A–Z</option>
+                    <option value="fewest">Fewest questions</option>
+                    <option value="most">Most questions</option>
+                </select>
+            </div>
+
         </div>
 
 
@@ -455,6 +500,10 @@ QUIZ MANAGEMENT CONTENT
                             </th>
 
                             <th>
+                                Questions
+                            </th>
+
+                            <th>
                                 Status
                             </th>
 
@@ -483,11 +532,20 @@ QUIZ MANAGEMENT CONTENT
 
         </div>
 
+        <div class="quiz-table-footer">
+            <span id="topicsSummary" aria-live="polite"></span>
+            <nav id="topicsPagination" class="quiz-pagination" aria-label="Topic pages"></nav>
+        </div>
+
 
     </section>
 
 
 </section>
+
+<button type="button" id="quizTopBtn" class="quiz-top-btn" aria-label="Back to top">
+    <i class="fa-solid fa-arrow-up"></i>
+</button>
     </main>
 
 </div>
@@ -504,7 +562,7 @@ QUIZ MANAGEMENT CONTENT
     aria-labelledby="viewTopicModalLabel"
     aria-hidden="true"
 >
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 
         <div class="modal-content">
 
@@ -555,6 +613,11 @@ QUIZ MANAGEMENT CONTENT
                     <p id="viewTopicDescription" class="mb-0">
                         -
                     </p>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted">Questions</small>
+                    <p id="viewTopicQuestions" class="mb-0">-</p>
                 </div>
 
                 <div class="mb-3">
@@ -609,7 +672,7 @@ TOPIC MODAL
 >
 
     <div
-        class="modal-dialog modal-dialog-centered"
+        class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
     >
 
         <div class="modal-content quiz-topic-modal">

@@ -1,0 +1,51 @@
+.admin-online-page { padding: 22px; color: #1c1f26; min-width: 0; }
+.admin-online-page * { box-sizing: border-box; }
+
+.online-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 24px; border-radius: 18px; color: #fff; background: linear-gradient(120deg, #4d0000, #8b0000 60%, #b3261e);
+}
+.online-header h1 { margin: 0 0 4px; font-size: 27px; font-weight: 800; color: #fff; }
+.online-header p { margin: 0; font-size: 13px; opacity: .85; }
+.online-header button { padding: 10px 16px; border: 0; border-radius: 10px; background: #fff; font-weight: 700; }
+
+.online-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+.online-stats article, .online-panel { background: #fff; border: 1px solid #e6e8ee; border-radius: 14px; }
+.online-stats article { padding: 16px; }
+.online-stats span { display: block; font-size: 12px; font-weight: 700; color: #69707d; }
+.online-stats strong { font-size: 28px; }
+
+.online-panel { padding: 16px; }
+.online-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.online-toolbar input, .online-toolbar select {
+    min-height: 44px; padding: 0 12px; border: 1px solid #dcdfe6; border-radius: 10px; background: #fff;
+}
+.online-toolbar input { flex: 1; min-width: 200px; }
+
+.online-list { display: grid; gap: 10px; }
+.online-card {
+    display: grid; grid-template-columns: 12px 1fr 1fr auto; gap: 14px; align-items: center;
+    padding: 14px; border: 1px solid #e6e8ee; border-radius: 12px;
+}
+.online-dot { width: 12px; height: 12px; border-radius: 50%; background: #c3c7d0; }
+.online-card.active .online-dot { background: #16a34a; box-shadow: 0 0 0 4px #dcfce7; }
+.online-card.away .online-dot { background: #f59e0b; box-shadow: 0 0 0 4px #fef3c7; }
+.online-who, .online-doing { min-width: 0; overflow-wrap: anywhere; }
+.online-card small, #activityList small { display: block; font-size: 12px; color: #69707d; }
+.online-card button { padding: 8px 13px; border: 1px solid #dcdfe6; border-radius: 9px; background: #fff; font-weight: 700; font-size: 12px; }
+.online-empty { padding: 30px; text-align: center; color: #69707d; }
+
+#activityDialog { width: min(94vw, 460px); max-height: 85vh; margin: auto; padding: 0; border: 0; border-radius: 16px; }
+#activityDialog::backdrop { background: rgba(15, 23, 42, .55); }
+#activityDialog header { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 16px 20px; background: #8b0000; color: #fff; }
+#activityDialog h2 { margin: 0; font-size: 18px; color: #fff; }
+#activityDialog header button { border: 0; background: transparent; color: #fff; font-size: 24px; }
+#activityList { list-style: none; margin: 0; padding: 8px 20px 18px; }
+#activityList li { padding: 10px 0; border-bottom: 1px solid #eef0f4; }
+
+@media (max-width: 700px) {
+    .admin-online-page { padding: 12px; }
+    .online-stats { grid-template-columns: 1fr 1fr; }
+    .online-card { grid-template-columns: 12px 1fr; }
+    .online-doing, .online-card button { grid-column: 2; justify-self: start; }
+}

@@ -15,6 +15,17 @@ let quizTopics = [];
 
 let editingTopicId = null;
 
+const QUIZ_TOPICS_PER_PAGE = 25;
+
+let currentTopicPage = 1;
+
+/* topicId -> { total, active }. null until counted. */
+let topicQuestionCounts = null;
+
+let topicCountsFailed = false;
+
+let topicsLoadFailed = false;
+
 
 /* ==================================================
    INITIALIZE QUIZ MANAGEMENT PAGE
@@ -73,7 +84,12 @@ async function initializeAdminQuiz() {
         Load existing topics.
     */
 
-    await loadQuizTopics();
+    initializePageExtras();
+
+    await Promise.all([
+        loadQuizTopics(),
+        loadTopicQuestionCounts()
+    ]);
 
 }
 
@@ -1080,31 +1096,14 @@ async function loadQuizTopics() {
 
         showTopicsLoading();
 
-
-        const response =
-            await tablesDB.listRows(
-                DATABASE_ID,
-                TOPICS_TABLE_ID,
-                [
-                    Query.limit(100)
-                ]
-            );
-
+        topicsLoadFailed = false;
 
         quizTopics =
-            response.rows || [];
-
-
-        console.log(
-            "Quiz topics loaded:",
-            quizTopics
-        );
-
+            await fetchAllQuizRows(TOPICS_TABLE_ID);
 
         updateTopicStatistics();
 
         filterQuizTopics();
-
 
     } catch (error) {
 
@@ -1113,10 +1112,298 @@ async function loadQuizTopics() {
             error
         );
 
+        topicsLoadFailed = true;
 
         showTopicsEmpty();
 
     }
+
+}
+
+
+/* ==================================================
+   FETCH EVERY ROW OF A TABLE
+================================================== */
+
+async function fetchAllQuizRows(tableId, extraQueries = []) {
+
+    const allRows = [];
+
+    let lastId = null;
+
+    while (true) {
+
+        const queries = [
+            Query.limit(500),
+            ...extraQueries
+        ];
+
+        if (lastId) {
+            queries.push(Query.cursorAfter(lastId));
+        }
+
+        const response =
+            await tablesDB.listRows(
+                DATABASE_ID,
+                tableId,
+                queries
+            );
+
+        const rows = response.rows || [];
+
+        if (!rows.length) {
+            return allRows;
+        }
+
+        allRows.push(...rows);
+
+        lastId = rows[rows.length - 1].$id;
+
+    }
+
+}
+
+
+/* ==================================================
+   QUESTIONS PER TOPIC
+================================================== */
+
+async function loadTopicQuestionCounts() {
+
+    topicCountsFailed = false;
+    topicQuestionCounts = null;
+
+    try {
+
+        const questions =
+            await fetchAllQuizRows(
+                QUESTIONS_TABLE_ID,
+                [Query.select(["$id", "topicId", "status"])]
+            );
+
+        const counts = new Map();
+
+        questions.forEach(function (question) {
+
+            const entry =
+                counts.get(question.topicId) ||
+                { total: 0, active: 0 };
+
+            entry.total += 1;
+
+            /* Students are only given active questions. */
+            if (question.status === "active") {
+                entry.active += 1;
+            }
+
+            counts.set(question.topicId, entry);
+
+        });
+
+        topicQuestionCounts = counts;
+
+    } catch (error) {
+
+        console.error(
+            "Unable to count questions:",
+            error
+        );
+
+        topicCountsFailed = true;
+
+        showQuizMessage(
+            "Question counts could not be loaded. Press Refresh to try again.",
+            "warning"
+        );
+
+    }
+
+    updateTopicStatistics();
+
+    if (!topicsLoadFailed && quizTopics.length) {
+        filterQuizTopics();
+    }
+
+}
+
+
+function getTopicCount(topicId) {
+
+    if (!topicQuestionCounts) {
+        return null;
+    }
+
+    return topicQuestionCounts.get(topicId) ||
+        { total: 0, active: 0 };
+
+}
+
+
+function getTopicCountHtml(count) {
+
+    if (!count) {
+
+        return topicCountsFailed
+            ? '<span class="quiz-count quiz-count-pending">—</span>'
+            : '<span class="quiz-count quiz-count-pending"><span class="spinner-border spinner-border-sm"></span></span>';
+
+    }
+
+    if (!count.total) {
+        return '<span class="quiz-count quiz-count-empty"><i class="fa-solid fa-triangle-exclamation"></i> No questions</span>';
+    }
+
+    if (!count.active) {
+        return `<span class="quiz-count quiz-count-warn"><i class="fa-solid fa-eye-slash"></i> ${count.total} · none active</span>`;
+    }
+
+    const inactive = count.total - count.active;
+
+    return `<span class="quiz-count quiz-count-ok">${count.total} question${count.total === 1 ? "" : "s"}</span>` +
+        (inactive ? `<small class="quiz-count-note">${inactive} inactive</small>` : "");
+
+}
+
+
+/* ==================================================
+   SCROLLING, PAGINATION AND REFRESH
+================================================== */
+
+function initializePageExtras() {
+
+    ["topicCountFilter", "topicSort"].forEach(function (id) {
+
+        document.getElementById(id)
+            ?.addEventListener("change", filterQuizTopics);
+
+    });
+
+    document.getElementById("refreshTopicsBtn")
+        ?.addEventListener("click", async function () {
+
+            this.disabled = true;
+
+            await Promise.all([
+                loadQuizTopics(),
+                loadTopicQuestionCounts()
+            ]);
+
+            this.disabled = false;
+
+        });
+
+    document.getElementById("emptyStatCard")
+        ?.addEventListener("click", function () {
+
+            const filter =
+                document.getElementById("topicCountFilter");
+
+            filter.value = "empty";
+
+            document.getElementById("topicSearch").value = "";
+            document.getElementById("topicSubjectFilter").value = "";
+            document.getElementById("topicStatusFilter").value = "";
+
+            currentTopicPage = 1;
+
+            filterQuizTopics();
+
+            scrollToTopicList();
+
+        });
+
+    document.getElementById("topicsPagination")
+        ?.addEventListener("click", function (event) {
+
+            const button =
+                event.target.closest("button[data-page]");
+
+            if (!button || button.disabled) {
+                return;
+            }
+
+            currentTopicPage = Number(button.dataset.page);
+
+            filterQuizTopics();
+
+            scrollToTopicList();
+
+        });
+
+    const topButton =
+        document.getElementById("quizTopBtn");
+
+    if (topButton) {
+
+        /* capture: also catches scrolling inside .main-content */
+        document.addEventListener("scroll", function () {
+
+            const header =
+                document.querySelector(".quiz-page-header");
+
+            topButton.classList.toggle(
+                "show",
+                header.getBoundingClientRect().bottom < -150
+            );
+
+        }, true);
+
+        topButton.addEventListener("click", function () {
+
+            document.querySelector(".quiz-page-header")
+                .scrollIntoView({ behavior: "smooth", block: "start" });
+
+        });
+
+    }
+
+}
+
+
+function scrollToTopicList() {
+
+    const wrapper =
+        document.querySelector("#topicsTableWrapper .table-responsive");
+
+    if (wrapper) {
+        wrapper.scrollTop = 0;
+    }
+
+    document.querySelector(".quiz-management-card")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+}
+
+
+function renderTopicPagination(total) {
+
+    const container =
+        document.getElementById("topicsPagination");
+
+    const summary =
+        document.getElementById("topicsSummary");
+
+    const pages =
+        Math.ceil(total / QUIZ_TOPICS_PER_PAGE);
+
+    const start =
+        (currentTopicPage - 1) * QUIZ_TOPICS_PER_PAGE;
+
+    if (summary) {
+        summary.textContent = total
+            ? `Showing ${start + 1}–${Math.min(start + QUIZ_TOPICS_PER_PAGE, total)} of ${total} topic${total === 1 ? "" : "s"}`
+            : "";
+    }
+
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = pages > 1
+        ? `<button type="button" data-page="${currentTopicPage - 1}" ${currentTopicPage === 1 ? "disabled" : ""}><i class="fa-solid fa-chevron-left"></i> Previous</button>
+           <span>Page ${currentTopicPage} of ${pages}</span>
+           <button type="button" data-page="${currentTopicPage + 1}" ${currentTopicPage === pages ? "disabled" : ""}>Next <i class="fa-solid fa-chevron-right"></i></button>`
+        : "";
 
 }
 
@@ -1188,6 +1475,21 @@ function updateTopicStatistics() {
 
     }
 
+
+    const emptyTopics =
+        document.getElementById("emptyTopics");
+
+    if (emptyTopics) {
+
+        emptyTopics.textContent =
+            topicQuestionCounts
+                ? quizTopics.filter(function (topic) {
+                    return !getTopicCount(topic.$id).total;
+                }).length
+                : "–";
+
+    }
+
 }
 
 
@@ -1195,7 +1497,18 @@ function updateTopicStatistics() {
    FILTER QUIZ TOPICS
 ================================================== */
 
-function filterQuizTopics() {
+function filterQuizTopics(event) {
+
+    /* A changed search or filter goes back to page 1. */
+    if (event) {
+        currentTopicPage = 1;
+    }
+
+    const countFilter =
+        document.getElementById("topicCountFilter")?.value || "";
+
+    const sort =
+        document.getElementById("topicSort")?.value || "";
 
     const searchInput =
         document.getElementById(
@@ -1268,18 +1581,59 @@ function filterQuizTopics() {
                 topic.status === status;
 
 
+            const count = getTopicCount(topic.$id);
+
+            const matchesCount =
+                !countFilter ||
+                !count ||
+                (countFilter === "empty" && !count.total) ||
+                (countFilter === "inactive-only" && count.total && !count.active) ||
+                (countFilter === "has" && count.active);
+
+
             return (
                 matchesSearch &&
                 matchesSubject &&
-                matchesStatus
+                matchesStatus &&
+                matchesCount
             );
 
         });
 
 
+    if (sort === "name") {
+
+        filteredTopics.sort(function (a, b) {
+            return String(a.name || "").localeCompare(String(b.name || ""));
+        });
+
+    } else if (sort && topicQuestionCounts) {
+
+        const direction = sort === "fewest" ? 1 : -1;
+
+        filteredTopics.sort(function (a, b) {
+            return direction *
+                (getTopicCount(a.$id).total - getTopicCount(b.$id).total);
+        });
+
+    }
+
+
+    const totalPages =
+        Math.max(1, Math.ceil(filteredTopics.length / QUIZ_TOPICS_PER_PAGE));
+
+    currentTopicPage =
+        Math.min(Math.max(currentTopicPage, 1), totalPages);
+
+    const start =
+        (currentTopicPage - 1) * QUIZ_TOPICS_PER_PAGE;
+
+
     renderQuizTopics(
-        filteredTopics
+        filteredTopics.slice(start, start + QUIZ_TOPICS_PER_PAGE)
     );
+
+    renderTopicPagination(filteredTopics.length);
 
 }
 
@@ -1392,9 +1746,16 @@ function renderQuizTopics(topics) {
                 : "Inactive";
 
 
+        const count = getTopicCount(topic.$id);
+
+        if (count && !count.total) {
+            row.className = "quiz-row-empty";
+        }
+
+
         row.innerHTML = `
 
-            <td>
+            <td data-label="Topic">
 
                 <div class="quiz-topic-name">
 
@@ -1409,7 +1770,7 @@ function renderQuizTopics(topics) {
             </td>
 
 
-            <td>
+            <td data-label="Subject">
 
                 <span class="quiz-subject-name">
 
@@ -1422,7 +1783,7 @@ function renderQuizTopics(topics) {
             </td>
 
 
-            <td>
+            <td data-label="Description">
 
                 <span class="quiz-topic-description">
 
@@ -1438,7 +1799,12 @@ function renderQuizTopics(topics) {
             </td>
 
 
-            <td>
+            <td data-label="Questions">
+                ${getTopicCountHtml(count)}
+            </td>
+
+
+            <td data-label="Status">
 
                 <span class="quiz-status-badge ${statusClass}">
 
@@ -1449,7 +1815,7 @@ function renderQuizTopics(topics) {
             </td>
 
 
-            <td class="text-end">
+            <td class="text-end quiz-actions">
             
         <button
     type="button"
@@ -1641,6 +2007,21 @@ function viewQuizTopic(topicId) {
 
     document.getElementById("viewTopicCreatedBy").textContent =
         topic.createdBy || "Not available";
+
+    document.getElementById("viewTopicStatus").className =
+        "badge " + (topic.status === "active" ? "bg-success" : "bg-secondary");
+
+    const viewCount =
+        getTopicCount(topic.$id);
+
+    const viewQuestions =
+        document.getElementById("viewTopicQuestions");
+
+    if (viewQuestions) {
+        viewQuestions.textContent = viewCount
+            ? `${viewCount.total} total, ${viewCount.active} active`
+            : "Not available";
+    }
 
     // Open modal
     const modalElement =
@@ -2320,6 +2701,32 @@ function hideTopicsLoading() {
 ================================================== */
 
 function showTopicsEmpty() {
+
+    const title =
+        document.querySelector("#topicsEmpty h3");
+
+    const text =
+        document.querySelector("#topicsEmpty p");
+
+    if (title && text) {
+
+        if (topicsLoadFailed) {
+            title.textContent = "Unable to load topics";
+            text.textContent = "Check your connection, then press Refresh.";
+        } else if (quizTopics.length) {
+            title.textContent = "No matching topics";
+            text.textContent = "Try a different search or filter.";
+        } else {
+            title.textContent = "No topics found";
+            text.textContent = "Create your first quiz topic to begin building the question bank.";
+        }
+
+    }
+
+    document.getElementById("emptyAddTopicBtn")
+        ?.classList.toggle("d-none", topicsLoadFailed || quizTopics.length > 0);
+
+    renderTopicPagination(0);
 
     const loading =
         document.getElementById(
